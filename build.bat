@@ -2,17 +2,17 @@
 chcp 65001 >nul
 cd /d "%~dp0"
 
-echo [1/3] Встановлення PyInstaller...
+echo [1/3] Installing PyInstaller...
 python -m pip install --upgrade pyinstaller
 if errorlevel 1 goto nopython
 
-echo [2/3] Збірка pc-transfer.exe...
+echo [2/3] Building pc-transfer.exe...
 python -m PyInstaller --onefile --noconsole --clean --name pc-transfer --icon app.ico --add-data "app.ico;." pc_transfer.py
 if errorlevel 1 goto fail
 rmdir /s /q build 2>nul
 del /q pc-transfer.spec 2>nul
 
-echo [3/3] Збірка інсталятора...
+echo [3/3] Building the installer...
 set "ISCC=%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe"
 if not exist "%ISCC%" set "ISCC=%LocalAppData%\Programs\Inno Setup 6\ISCC.exe"
 if not exist "%ISCC%" set "ISCC=%ProgramFiles%\Inno Setup 6\ISCC.exe"
@@ -21,26 +21,26 @@ if not exist "%ISCC%" goto noinno
 if errorlevel 1 goto fail
 
 echo.
-echo Готово:
-echo   програма     dist\pc-transfer.exe
-echo   інсталятор   Output\PcTransfer-Setup.exe
+echo Done:
+echo   app         dist\pc-transfer.exe
+echo   installer   Output\PcTransfer-Setup.exe
 pause
 exit /b 0
 
 :nopython
-echo Не вдалося запустити Python. Встанови Python і познач "Add Python to PATH".
+echo Could not run Python. Install Python and check "Add Python to PATH".
 pause
 exit /b 1
 
 :noinno
 echo.
-echo pc-transfer.exe зібрано (папка dist), але Inno Setup 6 не знайдено.
-echo Встанови його: winget install JRSoftware.InnoSetup
-echo або https://jrsoftware.org/isdl.php — і запусти build.bat ще раз.
+echo pc-transfer.exe is built (dist folder), but Inno Setup 6 was not found.
+echo Install it: winget install JRSoftware.InnoSetup
+echo or https://jrsoftware.org/isdl.php and run build.bat again.
 pause
 exit /b 1
 
 :fail
-echo Помилка збірки.
+echo Build failed.
 pause
 exit /b 1

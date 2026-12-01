@@ -1,4 +1,4 @@
-name: Збірка інсталятора
+name: Build installer
 
 on:
   push:
@@ -18,15 +18,15 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Збірка pc-transfer.exe
+      - name: Build pc-transfer.exe
         run: |
           python -m pip install --upgrade pyinstaller
           python -m PyInstaller --onefile --noconsole --clean --name pc-transfer --icon app.ico --add-data "app.ico;." pc_transfer.py
 
-      - name: Встановлення Inno Setup
+      - name: Install Inno Setup
         run: choco install innosetup -y --no-progress
 
-      - name: Збірка інсталятора
+      - name: Build installer
         shell: pwsh
         run: |
           $version = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}".TrimStart("v") } else { "0.0.0-dev" }
@@ -37,7 +37,7 @@ jobs:
           name: PcTransfer-Setup
           path: Output/PcTransfer-Setup.exe
 
-      - name: Публікація в Releases
+      - name: Publish to Releases
         if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v2
         with:

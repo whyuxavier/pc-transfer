@@ -1,109 +1,158 @@
-# Перенесення даних
+# Data Transfer
 
-Невелика програма для швидкого перенесення папок з одного комп'ютера на інший через локальну мережу (Wi-Fi або кабель). Наприклад, зі старого ноутбука на новий ПК.
+**English** · [Українська](README.uk.md)
 
-## Можливості
+A small Windows app for moving folders and files between computers on a local network (Wi-Fi or Ethernet): from an old laptop to a new PC, or from a teacher's laptop to every computer in a classroom at once.
 
-- Передача стандартних папок: Робочий стіл, Документи, Завантаження, Зображення, Музика, Відео
-- Передача будь-яких вибраних папок і окремих файлів
-- Список встановлених програм у текстовому файлі, щоб знати, що встановити на новому ПК
-- Автоматичний пошук комп'ютерів у мережі
-- Підключення за 4-значним кодом
-- Прогрес, швидкість і час до завершення
-- Збереження дат змінення файлів
-- Режим «одразу у стандартні папки»: файли потрапляють у «Документи», «Робочий стіл» тощо нового ПК без перезапису наявних
+![Home screen](screenshots/home.png)
 
-## Встановлення
+## Features
 
-1. Завантаж **PcTransfer-Setup.exe** з розділу [Releases](https://github.com/whyuxavier/pc-transfer/releases).
-2. Запусти його на обох комп'ютерах. Права адміністратора не потрібні.
-3. Відкрий програму «Перенесення даних» з робочого стола або меню «Пуск».
+- **Send**: transfer standard folders (Desktop, Documents, Downloads, Pictures, Music, Videos), any other folders and separate files to another PC
+- **Receive**: the PC shows a 4-digit code; transfers are accepted only with that code
+- **Send to group**: deliver one folder to many PCs at once. The laptop sends the data only once, and the PCs forward it to each other over the LAN
+- Automatic discovery of computers on the network, plus manual IPs and ranges (`192.168.1.21-30`)
+- A list of installed programs, saved as a text file, so you know what to reinstall on the new PC
+- "Put standard folders into this PC's own folders": Documents go to Documents, Desktop to Desktop, even if the two PCs use different Windows languages or OneDrive. Existing files are never overwritten; identical ones are skipped
+- Progress, speed and time remaining, with file modification dates preserved
+- Ukrainian and English interface, light, dark or system theme
+- Optional start with Windows, so classroom PCs are always ready to receive
 
-Windows може показати попередження SmartScreen, бо програма не має цифрового підпису. Натисни **«Докладніше» → «Виконати все одно»**.
+## Screenshots
 
-Видалити програму можна як звичайну: Параметри → Програми → «Перенесення даних».
+| Send | Receive |
+|---|---|
+| ![Send](screenshots/send.png) | ![Receive](screenshots/receive.png) |
+| **Send to group** | **Settings** |
+| ![Send to group](screenshots/group.png) | ![Settings](screenshots/settings.png) |
 
-### Запуск без встановлення
+## Installation
 
-Потрібен [Python 3.9+](https://www.python.org/downloads/) з позначкою **Add Python to PATH**. Додаткові бібліотеки не потрібні: `python pc_transfer.py`.
+1. Download **PcTransfer-Setup.exe** from [Releases](https://github.com/whyuxavier/pc-transfer/releases).
+2. Run it on every computer. No administrator rights are required.
+3. Open **Data Transfer** from the desktop or the Start menu.
 
-## Як користуватися
+Windows may show a SmartScreen warning because the app is not digitally signed. Click **More info → Run anyway**.
 
-1. Встанови й запусти програму на обох комп'ютерах.
-2. **На новому ПК** натисни **«Отримати»**. З'явиться 4-значний код.
-3. **На старому ПК** натисни **«Надіслати»**:
-   - познач потрібні папки або додай свої через «Папка…» чи «Файли…»;
-   - натисни **«Знайти»** і вибери новий ПК зі списку (або введи його IP, він показаний на екрані нового ПК);
-   - введи код і натисни **«Надіслати»**.
-4. Дочекайся повідомлення «Готово». На новому ПК натисни «Відкрити папку».
+To uninstall, use Settings → Apps → Data Transfer.
 
-За замовчуванням файли зберігаються в папку `Перенесені дані\<ім'я старого ПК>` у папці користувача. Іншу папку можна вибрати кнопкою «Змінити…».
+### Running without installing
 
-### Перший запуск і брандмауер
-
-Під час першого запуску Windows спитає, чи дозволити програмі доступ до мережі. Дозволь доступ у **приватних мережах**. Якщо мережа позначена як «Загальнодоступна», зміни її на «Приватну»: Параметри → Мережа та Інтернет → Wi-Fi або Ethernet → Тип мережевого профілю.
-
-## Підключення кабелем напряму
-
-Два комп'ютери можна з'єднати звичайним мережевим кабелем (Ethernet) без роутера. Це найшвидший спосіб: до ~110 МБ/с на гігабітних мережевих картах.
-
-- Після підключення зачекай близько хвилини, поки Windows сама призначить адреси (вигляду `169.254.x.x`).
-- Якщо «Знайти» нічого не показує, задай адреси вручну в налаштуваннях Ethernet-адаптера: на одному ПК `192.168.10.1`, на іншому `192.168.10.2`, маска `255.255.255.0`. Потім введи IP вручну.
-- Якщо одночасно увімкнений Wi-Fi, вибирай саме кабельну IP-адресу.
-
-## Як протестувати на одному комп'ютері
-
-1. Запусти програму двічі.
-2. У першому вікні натисни «Отримати».
-3. У другому вікні натисни «Надіслати», зніми позначки з зайві папки, додай якусь невелику тестову папку, введи `127.0.0.1` і код з першого вікна.
-
-## Збірка інсталятора
-
-### Автоматично на GitHub
-
-Щоб випустити нову версію, створи тег і відправ його:
+Requires [Python 3.9+](https://www.python.org/downloads/) with **Add Python to PATH** checked. No extra packages are needed:
 
 ```
-git tag v1.0.0
+python pc_transfer.py
+```
+
+## How to use
+
+### One PC to another
+
+1. On the **new PC**, click **Receive**. A 4-digit code appears.
+2. On the **old PC**, click **Send**:
+   - tick the folders you need, or add your own with the folder and file buttons;
+   - click the search button and pick the new PC (or type its IP, shown on the new PC's screen);
+   - enter the code and click **Send**.
+3. Wait for "Done". On the new PC, click the folder button to open the received files.
+
+By default, files are saved to `Transferred data\<old PC name>` in the user folder. You can change this in Settings.
+
+### One folder to many PCs (classroom)
+
+1. Open **Settings** (gear icon) on every classroom PC, set the same **group code** (for example `2026`) and turn on **Start receiving with Windows**. Restart, or open **Receive**.
+2. On your laptop, open **Send to group**:
+   - add the folder or files;
+   - choose where to put them on each PC: Desktop, Documents or another folder such as `C:\Lesson`;
+   - click search to find the PCs, or add IPs or a range;
+   - enter the group code and click **Send**.
+3. Each row shows the status of its PC: percentage, "done" or the error.
+
+How it works: the laptop sends the data to the first PC only. That PC splits the remaining list in two and forwards the files to two more PCs, and so on. Your Wi-Fi carries the data once, and the rest travels at wired LAN speed. If a PC is off or has a different code, it is marked with an error and the others still receive the files.
+
+## Settings
+
+| Setting | Description |
+|---|---|
+| Language | Ukrainian or English |
+| Theme | Light, dark or as in Windows |
+| Folder for received files | Where files from a regular transfer are saved |
+| Group code | A fixed code for group mode. If empty, a random code is shown each time |
+| Start receiving with Windows | The app starts minimized and waits for files |
+
+Settings are stored in `%APPDATA%\PcTransfer\settings.json`.
+
+## Network notes
+
+### Firewall
+
+On first launch, Windows asks whether to allow network access. Allow it for **private networks**. If the network is marked as Public, switch it to Private: Settings → Network & internet → Wi-Fi or Ethernet → Network profile type.
+
+### Direct cable connection
+
+Two computers can be connected with a regular Ethernet cable without a router. This is the fastest option, up to ~110 MB/s on gigabit adapters.
+
+- After connecting, wait about a minute while Windows assigns addresses (`169.254.x.x`).
+- If search finds nothing, set addresses manually in the Ethernet adapter settings: `192.168.10.1` on one PC, `192.168.10.2` on the other, mask `255.255.255.0`. Then enter the IP manually.
+- If Wi-Fi is also on, use the cable IP address.
+
+### School networks
+
+- Wi-Fi and wired PCs may be in different subnets. Broadcast discovery does not cross subnets, so add IPs or a range manually.
+- Some access points isolate Wi-Fi clients. In that case a laptop on Wi-Fi cannot reach the PCs; connect it with a cable.
+
+## Testing on one computer
+
+1. Run the app twice.
+2. In the first window, click **Receive**.
+3. In the second window, click **Send**, untick the standard folders, add a small test folder, enter `127.0.0.1` and the code from the first window.
+
+## Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| Search finds nothing | Make sure **Receive** is open on the other PC and both are on the same network. Enter the IP manually. |
+| "Could not connect" | Allow the app in the firewall and set the network type to Private. |
+| "Wrong code" | Enter the code currently shown on the other PC (or the same group code on all PCs). |
+| "Could not open the port" | The app is already running in Receive mode on this PC (possibly minimized). Close the extra window. |
+| Some files were skipped | A file was open in another program or access was denied. Close the programs and send again. |
+
+## Building the installer
+
+### Automatically on GitHub
+
+Create a release with a new tag (for example `v1.2.0`) on the **Releases** page, or push a tag:
+
+```
+git tag v1.2.0
 git push --tags
 ```
 
-GitHub Actions збере `PcTransfer-Setup.exe` і додасть його в Releases. Перевірити збірку без випуску можна на вкладці **Actions** → «Збірка інсталятора» → **Run workflow** (файл буде в Artifacts).
+GitHub Actions builds `PcTransfer-Setup.exe` and attaches it to the release. To test a build without a release, open **Actions → Build installer → Run workflow** (the file appears under Artifacts).
 
-### Локально
+### Locally
 
-1. Встанови Python і [Inno Setup 6](https://jrsoftware.org/isdl.php) (або `winget install JRSoftware.InnoSetup`).
-2. Запусти `build.bat`.
+1. Install Python and [Inno Setup 6](https://jrsoftware.org/isdl.php) (or `winget install JRSoftware.InnoSetup`).
+2. Run `build.bat`.
 
-Результат: `dist\pc-transfer.exe` (програма) і `Output\PcTransfer-Setup.exe` (інсталятор).
+Result: `dist\pc-transfer.exe` (the app) and `Output\PcTransfer-Setup.exe` (the installer).
 
-Деякі антивіруси насторожено ставляться до .exe, зібраних PyInstaller. Якщо так сталося, додай файл у винятки.
+Some antivirus programs are suspicious of executables built with PyInstaller. If that happens, add the file to exclusions.
 
-## Файли репозиторію
+## Technical details
 
-| Файл | Призначення |
+- File transfer: TCP, port `50505`
+- Discovery: UDP broadcast, port `50506`
+- Data is not encrypted, so use the app only on your own trusted network
+- Service files `desktop.ini` and `Thumbs.db` are not transferred
+- Python with the standard library only (tkinter, socket), a single file `pc_transfer.py`
+
+## Repository files
+
+| File | Purpose |
 |---|---|
-| `pc_transfer.py` | Програма |
-| `app.ico` | Іконка програми та інсталятора |
-| `installer.iss` | Скрипт інсталятора Inno Setup |
-| `build.bat` | Локальна збірка .exe та інсталятора |
-| `.github/workflows/build.yml` | Автоматична збірка на GitHub |
-
-## Якщо щось не працює
-
-| Проблема | Що зробити |
-|---|---|
-| «Знайти» нічого не знаходить | Перевір, що на іншому ПК відкрито «Отримати» і обидва ПК в одній мережі. Введи IP вручну. |
-| «Не вдалося підключитися» | Дозволь програму в брандмауері, зміни тип мережі на «Приватна». |
-| «Невірний код» | Введи код, який зараз показаний на екрані іншого ПК. |
-| «Не вдалося відкрити порт» | Програма вже запущена в режимі «Отримати» на цьому ПК. Закрий зайве вікно. |
-| Деякі файли пропущено | Файл був відкритий в іншій програмі або немає доступу. Закрий програми й надішли ще раз. |
-
-## Технічні деталі
-
-- Передача файлів: TCP, порт `50505`
-- Пошук у мережі: UDP-широкомовлення, порт `50506`
-- Дані передаються без шифрування, тому використовуй програму лише у власній, довіреній мережі
-- Окремі файли на новому ПК потрапляють у папку `Окремі файли`; однакові назви отримують номер, наприклад `звіт (2).docx`
-- Службові файли `desktop.ini` і `Thumbs.db` не передаються
-- Код на Python зі стандартною бібліотекою (tkinter, socket), один файл `pc_transfer.py`
+| `pc_transfer.py` | The app |
+| `app.ico` | App and installer icon |
+| `installer.iss` | Inno Setup installer script |
+| `build.bat` | Local build of the .exe and the installer |
+| `.github/workflows/build.yml` | Automatic build on GitHub |
+| `screenshots/` | Images for this README |
