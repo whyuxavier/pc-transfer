@@ -28,6 +28,7 @@ UDP_PORT = 50506
 DISCOVER_MSG = b"PCMOVE_DISCOVER_V1"
 CHUNK = 1024 * 1024
 SKIP_FILES = {"desktop.ini", "thumbs.db"}
+FILES_LABEL = "Окремі файли"
 
 C = dict(
     bg="#f3f5f9", card="#ffffff", accent="#2563eb", accent_dark="#1d4ed8",
@@ -234,9 +235,18 @@ class Progress:
                       speed=speed, eta=left / speed if speed else 0, name=name)
 
 
-def collect_items(sources, programs_text, cancel):
-    """sources: [(мітка, шлях, std_key або None)] → список файлів і загальний розмір."""
+def collect_items(sources, programs_text, cancel, files=()):
+    """sources: [(мітка, шлях, std_key або None)], files: [(відносний шлях, шлях)]
+    → список файлів і загальний розмір."""
     items, total = [], 0
+    for rel, full in files:
+        try:
+            st = os.stat(full)
+        except OSError:
+            continue
+        if stat.S_ISREG(st.st_mode):
+            items.append({"rel": rel, "path": full, "size": st.st_size, "mtime": st.st_mtime, "std": None})
+            total += st.st_size
     for label, root, std in sources:
         root = Path(root)
         if not root.is_dir():
@@ -675,17 +685,18 @@ class App(tk.Tk):
         self.programs_var = tk.BooleanVar(value=True)
         ttk.Checkbutton(c, text="Список встановлених програм", variable=self.programs_var,
                         style="Card.TCheckbutton").pack(anchor="w", pady=(2, 10))
-        ttk.Label(c, text="Інші папки", style="Bold.TLabel").pack(anchor="w")
+        ttk.Label(c, text="Інші папки й файли", style="Bold.TLabel").pack(anchor="w")
         lrow = tk.Frame(c, bg=C["card"])
         lrow.pack(fill="x", pady=(6, 0))
-        self.extra_list = tk.Listbox(lrow, height=3, relief="flat", highlightthickness=1,
+        self.extra_list = tk.Listbox(lrow, height=4, selectmode="extended", relief="flat", highlightthickness=1,
                                      highlightbackground=C["border"], highlightcolor=C["accent"],
                                      selectbackground=C["soft"], selectforeground=C["text"],
                                      activestyle="none", font=(FONT, 10), fg=C["text"])
         self.extra_list.pack(side="left", fill="x", expand=True)
         btns = tk.Frame(lrow, bg=C["card"])
         btns.pack(side="left", padx=(10, 0), anchor="n")
-        ttk.Button(btns, text="Додати…", command=self._add_folder).pack(fill="x")
+        ttk.Button(btns, text="Папка…", command=self._add_folder).pack(fill="x")
+        ttk.Button(btns, text="Файли…", command=self._add_files).pack(fill="x", pady=(6, 0))
         ttk.Button(btns, text="Прибрати", command=self._remove_folder).pack(fill="x", pady=(6, 0))
 
         outer2, c2 = self._card(f)
@@ -785,11 +796,21 @@ class App(tk.Tk):
         self.destroy()
 
     # ---------- надсилання
+    def _add_extra(self, path, kind):
+        path = os.path.normpath(path)
+        if any(p == path for p, _k in self.extra_paths):
+            return
+        self.extra_paths.append((path, kind))
+        self.extra_list.insert("end", ("[папка]  " if kind == "dir" else "") + path)
+
     def _add_folder(self):
         d = filedialog.askdirectory(title="Виберіть папку")
-        if d and d not in self.extra_paths:
-            self.extra_paths.append(d)
-            self.extra_list.insert("end", d)
+        if d:
+            self._add_extra(d, "dir")
+
+    def _add_files(self):
+        for f in filedialog.askopenfilenames(title="Виберіть файли"):
+            self._add_extra(f, "file")
 
     def _remove_folder(self):
         for i in reversed(self.extra_list.curselection()):
@@ -825,16 +846,27 @@ class App(tk.Tk):
             return
         sources = [(label, known_folder(key), key) for key, label, _g, _fb in STANDARD if self.std_vars[key].get()]
         used = {s[0].lower() for s in sources}
-        for p in self.extra_paths:
+        files, file_names = [], set()
+        for p, kind in self.extra_paths:
+            if kind == "file":
+                name = clean_name(Path(p).name)
+                stem, suffix = Path(name).stem, Path(name).suffix
+                n = 2
+                while name.lower() in file_names:
+                    name = f"{stem} ({n}){suffix}"
+                    n += 1
+                file_names.add(name.lower())
+                files.append((f"{FILES_LABEL}/{name}", p))
+                continue
             label = clean_name(Path(p).name or p)
             base, n = label, 2
-            while label.lower() in used:
+            while label.lower() in used or label.lower() == FILES_LABEL.lower():
                 label = f"{base} ({n})"
                 n += 1
             used.add(label.lower())
             sources.append((label, p, None))
-        if not sources and not self.programs_var.get():
-            messagebox.showwarning(APP_NAME, "Виберіть хоча б одну папку.")
+        if not sources and not files and not self.programs_var.get():
+            messagebox.showwarning(APP_NAME, "Виберіть хоча б одну папку або файл.")
             return
         self.sending = True
         self.send_cancel = threading.Event()
@@ -842,14 +874,14 @@ class App(tk.Tk):
         self.send_btn.config(text="Скасувати", style="TButton")
         self.find_btn.state(["disabled"])
         threading.Thread(target=self._send_worker,
-                         args=(ip, code, sources, self.programs_var.get(), self.send_cancel), daemon=True).start()
+                         args=(ip, code, sources, files, self.programs_var.get(), self.send_cancel), daemon=True).start()
 
-    def _send_worker(self, ip, code, sources, programs, cancel):
+    def _send_worker(self, ip, code, sources, files, programs, cancel):
         emit = lambda kind, **d: self.q.put(("send", kind, d))
         try:
             emit("status", text="Підготовка…")
             ptxt = installed_programs_text() if programs else None
-            items, total = collect_items(sources, ptxt, cancel)
+            items, total = collect_items(sources, ptxt, cancel, files)
             emit("status", text=f"{len(items)} файлів, {human_size(total)}. Підключення…")
             files, skipped, secs, total = send_files(ip, code, items, total, emit, cancel)
             msg = f"Готово: передано {files} файлів ({human_size(total)}) за {human_time(secs)}."
