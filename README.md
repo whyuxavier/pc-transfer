@@ -156,3 +156,8 @@ Some antivirus programs are suspicious of executables built with PyInstaller. If
 | `build.bat` | Local build of the .exe and the installer |
 | `.github/workflows/build.yml` | Automatic build on GitHub |
 | `screenshots/` | Images for this README |
+| `THIRD_PARTY_NOTICES.md` | Licenses of third-party components (Lucide icons) |
+
+## Credits
+
+Icons: [Lucide](https://lucide.dev), ISC License. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

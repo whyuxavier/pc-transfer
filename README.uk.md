@@ -145,3 +145,7 @@ GitHub Actions збере `PcTransfer-Setup.exe` і додасть його до
 - Дані передаються без шифрування, тому використовуй програму лише у власній, довіреній мережі
 - Службові файли `desktop.ini` і `Thumbs.db` не передаються
 - Python лише зі стандартною бібліотекою (tkinter, socket), один файл `pc_transfer.py`
+
+## Подяки
+
+Іконки: [Lucide](https://lucide.dev), ліцензія ISC. Див. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

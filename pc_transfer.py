@@ -7,6 +7,7 @@ Group mode: one folder to many PCs at once, forwarded PC-to-PC over the LAN.
 """
 
 import ctypes
+import base64
 import json
 import math
 import os
@@ -21,12 +22,13 @@ import subprocess
 import sys
 import threading
 import time
+import zlib
 from pathlib import Path
 
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox, font as tkfont
 
-APP_VERSION = "1.2.0"
+APP_VERSION = "1.3.0"
 TCP_PORT = 50505
 UDP_PORT = 50506
 DISCOVER_MSG = b"PCMOVE_DISCOVER_V1"
@@ -1014,45 +1016,127 @@ def set_titlebar(win, dark):
 
 # ---------------------------------------------------------------- іконки
 
-_FOLDER = [("poly", [4, 7, 10, 7, 12, 9, 20, 9, 20, 18, 4, 18])]
-ICONS = {
-    "back": [("line", [14, 6, 8, 12, 14, 18]), ("line", [8, 12, 19, 12])],
-    "search": [("oval", [5, 5, 15, 15]), ("line", [14, 14, 19, 19])],
-    "plus": [("line", [12, 6, 12, 18]), ("line", [6, 12, 18, 12])],
-    "minus": [("line", [7, 12, 17, 12])],
-    "folder": _FOLDER,
-    "folder_plus": _FOLDER + [("line", [12, 11.5, 12, 16]), ("line", [9.7, 13.7, 14.3, 13.7])],
-    "file_plus": [("poly", [7, 4, 14, 4, 18, 8, 18, 20, 7, 20]), ("line", [14, 4, 14, 8, 18, 8]),
-                  ("line", [12.5, 11, 12.5, 17]), ("line", [9.5, 14, 15.5, 14])],
-    "trash": [("line", [5, 7, 19, 7]), ("line", [10, 7, 10, 5, 14, 5, 14, 7]),
-              ("poly", [7, 7, 8, 19, 16, 19, 17, 7])],
-    "check_all": [("rect", [5, 5, 19, 19]), ("line", [8.5, 12, 11, 14.5, 15.5, 9.5])],
-    "open": _FOLDER + [("line", [12, 16, 12, 11]), ("line", [9.7, 13.2, 12, 11, 14.3, 13.2])],
+# Lucide icons (https://lucide.dev, ISC License; see THIRD_PARTY_NOTICES.md),
+# pre-rendered alpha masks for several screen scales: name -> {size: base64(zlib(alpha bytes))}
+ICON_MASKS = {
+    "back": {
+        20: "eNpjYKACqE/AEJr/fwOm0AUBagnt+P/58H4YgNq+4f/nIwdgAOaiBf/PC2A4jmLBDZhh0JBAjZBkAABaGS9X",
+        25: "eNpjYKArCNhvgFU84f//AhziCwZCvPD///P1SADu6vf/UcEBZB0NSMAA2Y75DLh8TS+ZAhzxccCAvgmAAQBRfUlz",
+        30: "eNpjYBj0wOD+fQHcku///zfAJ7lgyEjafv7/f7s9CkDy9+//GOA+XtkHaCY7oADkEDX48P//fDzhP7ilDfBIP3ggMPjTNwMAPott4w==",
+        40: "eNpjYBjxwMCAKGXz//9PIE7Z/wnEKftgMKqMRsoOA5X9Pr0fE8SjKAv/jxMYkKMOYu+ZAxhgQwCaAxcAFb4nJuGNKqSewgkMxClMoGa5MbwBAFYvwUA=",
+    },
+    "search": {
+        20: "eNp1kE0RAyEMhZGABCTgABwUCeugOCgOFgeLk+IAHICEPXVmT68tv7sz7bsk+SAvmRDyX0LQK5ABH6XHJHTF7sxiMwLrzMLX3CA1AwnfXzVsTcI+OogHLxFuWiuo2momY7WQWE4rVEPafesHXWJOk1nIttUw5Igti7g39Dp4H5bxvDEqVhzYxjSLosjdhIQrY/XX/gyHXJt8veXvm78BbjJMZA==",
+        25: "eNqdUrERgzAM9AgahQ3iDcIGYYOwAS7ThQ1gg2QDvEG8gdylZISPc9ggkUuDKlmvl/7eMuZg0KWbeOrOtKvXM5Zgq9ofQHS1bVwE7gJIdZfTHui3OUAlH2UazWv/wuGsoEFUC2OhOEUwZixvj1oBLcYlWak5LHxhNApwhfG7oy3KWaniMjrp65UNYdsmdN2kDcmgO612vknaAB6up27gVMdLIDbm/wgVBYWQdU8/tl89O0QKDpj+HIB3R+7mAy7rdu0=",
+        30: "eNqtk00ZgzAMhpFQCUjAwepgSKgD6qA4GA6GA3BADfDsuCN1UBx8CxvQP8Zl66np2yb5kjTL/rIulVLX/BAVHT5rUim8wa2pCBl70GEreZaXtaGtCChBw7ebDeHSg2S3zJl8hnXJFfSS+a4k0O1GD/AwDw3smZHfSEEO1FsYQMYCZ2gXhcdUY1p3NZAUx53RLiluu9MyFL+WR6cJZgcyDCYWQumVmgI3oVzrF89Emp5Bl6jQtnIvCY7+ZUFNG1ZZlUXc4XKmEzuo+zIGGGOc9/vgGPH2Fc5HUWvKTreCraHE9+ldMD/F8mT2uWS/fZ4Xeqi0Nw==",
+        40: "eNrNlMuRgzAMhl2CSnAJbiATSkgHuAPowBz3FjoIHYQOoAPoADqAAjLjlSCb+CFnuGV1wvaHfr1sIf6DycJc78bk8AkCM9k/6/IkZhbrWpfxzrr9uEcb98+CwdSwQZc9MFnOtLzF3ggbXaVy5UAS7f0kFYHaxyrColAIlJ4qZjrGJcuQa0J3XBWawOHEqG46qFw5zcLfLmxRW2sHpwTI8Q3VeOKF1/OtpEzUa1UnOeEl2B7k0roQckM6PullJVmu9PIl7yXL4RS1zrK3dkrJ6qCcnEOcttVrAA76oiIM6+q29ykQgT+4OUOc2OKP1hW3Hidu1Ozt/Xe2X78BWHC552es07nYbt+DBbUNbD6NLCgbl1orEMCDQlXPl8C2ejtNgZQA2rvZH8BgsgisxTHwCCegruGLL/cvHms27g==",
+    },
+    "plus": {
+        20: "eNpjYKACKEjAFDtwgJZiBftB4P17MAW1PeEACLx/D6YS6OcWqO0J1AhJBgDieSTT",
+        25: "eNpjYKArMNhvgF2i4X/DYJIwqAeD/f/3QxhwVx/4jwoOwHU0gAFQB4RhMLg9CHP1AQP6JgAGAMUGPFM=",
+        30: "eNpjYBj0QOD+fQHcsg7//zsMD1kBewjI//8/H8pE8vf9/xjgPkL2AabsAySTHSCg4P//AihTYDiHJNzfDx4IDP70zQAAAQBa6Q==",
+        40: "eNpjYBjxwMCAKGUJ//8nEKPuwP//G4hUd2BUHY3Uxe+Hg/f//79H8OJRo/4/TmBAjjqGhA0HYABkL5yzIWA03gZe3QZq5nNiy43hDQDD7qdz",
+    },
+    "minus": {
+        20: "eNpjYBiSoGA/EkiAiCUcQAIJQ9NfDABL4xOF",
+        25: "eNpjYBgFWIBBPSowgEkc+I8KDsB1NKACg9FAxAoATNUgIw==",
+        30: "eNpjYBgFgwQI2GMAAYTs/f8Y4D5C9gGm7AMkkx0wgMBoeA8aAABsizCJ",
+        40: "eNpjYBgFo2DYgfj9OEA8ijKD/ziBATnqGBI2HMAKNgSMxskoGIYAAMe5WcM=",
+    },
+    "folder": {
+        20: "eNpjYMAGDOyBQAFFaP5/MEhAEhL4fyHAwSHgwn8DhJjD/wawAR/+74eA9QYwMQaDDQfA4ML/93AxOJjwXwFDrOG/w2ASE/i/3h4F7P8vwHDgPxo4AAyYhAYUkMBANAAAdfpgsw==",
+        25: "eNrd0MENgCAMheGO0I1kBDfQTewGsIFuIhvABqzABk9CJKmEi4knv0sT/pAUiF7jLaBIO3fB4Ra6kiCmmDPcMwCmTlPunM2iAq1QRAVi0xwIOqhNgXGgv4f68gg79SwikWCk/C6Lz91p9kJfugBKYpnX",
+        30: "eNpjYKAIGOTXg0C8AjbJ/f9hIAFTsuA/AjhgyG74/8EAYsGH//cF0GUP/D+AMOX+fgTIF0CRZVjwHwW8F0CRZUhYcAAOHvz/X4AqiwI+/N+ARxYsMSpLc9nzIAlgpObbYwHx//9PYGAI+I8TBABNaMAh96EBmqAdsAEGmgIA5sDX1w==",
+        40: "eNpjYBg4oFA/fz8YzI9XwKMs/z8CvA/AqSzgPwrAqfA9UPIAFIBMFMCuzADZjAQgZz12dQ5AKQRvA5B3fj8ymF+vgEWdwIX/mCAfUx12hQGY6hgEHBoOoACQ37CowxpuBkSoYwAqcBhVN6pu4NXhKy3AGdcBonx/vD1OEH8eauGE/wTBBHAGO0BI2QFoUdKAV+WBBoZhBABRGniu",
+    },
+    "folder_plus": {
+        20: "eNqNzkENwzAMhWFDMIRCMIMGQiAESiCUwSDUDGoIYZIyeK0SzWu2HfJfLH2HJxP9S9a7ZaAXWulBjBJDiAXysYDcBk4cvV3eRqLWKqhu3obFLcZ+M4Kb2YRJf1Kexmq1mvLEnuqvMbsx9nXoAJPhq3uXUx5KNN0FQ6Fyiw==",
+        25: "eNqtj9ENwyAMRD0CIzACG5QRukGzCd4g2aBsAhuQDbICG1yhIqpr5aNR836QePKdTXQaEwoa29MosWBQlNnAvnGvWL4F4N+vbzNp5yEETRCwEGT8TkSRQmwKSGGD/RRLwT35d2FDSEhhpAkRx55RC8fcJpjd/+U9LbtjoS5fMd80M9aefERrM5yr+q2Z6UpeQgu1gQ==",
+        30: "eNq10mEVgyAUhuEbgQhEsMGIYANtgA1GhDWQBtpAGiyCa7Db4BtuY8hE/my+f59z4HIPRD9V6fNSI3M4IdRusUNMbXQEV68LGLP4VgcXT5mnmBaJkkXSXSRKrXWfbkCXahJjLOgTEu37gqr1k/+nQ3jnkFMOyjlVxvhlWWPUATNLQBZ2JWVpk+uuC/g59SlTA1yIauxW+xPMjrF5f2iViw7tASpWAQQ=",
+        40: "eNrd1O0NgyAQBmBGYARHuA16I7ABbOAIOoIb6Aa6gWxAN2EEeloSMXxIYlKTvn8M4Ql6cMLYc2m6cd0zyqbAWnfEiiwT7pQstDSpfbYVeZpBuIaiwZx2SFPHaKGRWcOMXZNw/O3itLFLQxE7xrHXp2y1JVxy36DCMQJ4w4G1UOMm56YaRwXqHzuwQSdC3k3hYQ15p0KnCt8HiGios+gBD+zLUuNUUEKxXwDu9lXptth/XPzyVb6ykca/cHCX2Y+Q6yum/VXSF6Xu2R/lA93UwbQ=",
+    },
+    "file_plus": {
+        20: "eNpjYGBgELAHg3AGOBDY/x8G8mFiCf83NIDAgv/P/8+HijX8dwDTDv87LsAEEWINAhf+T0ATm2/vffu/AbIYwwewPTtQxBQKQBZ1oIhBDUUSa2jAFDtwAF3M3v78eXt7FDEHiN8cUNQ5OJw/7+BA2Dzs9qK4L+H//no42P8/ARymB/4jgQOwkHaAAwEQHwB3j34q",
+        25: "eNql0ssRwiAQgGFK2FIogRJSAh2kBLaD0IEpIR3sHr2ZGQ8eKUE7WPN2QXSc8T/ywUACxnwOwkX2ro0CFN3pBSzRrfVCWljcsRa9kgzMJLEKszQleElElORWAjzWk91LMOARsZfzGyw54RwgQB2WM/0O0AYSCi2UELd/GEuwAydJPNj/N5+ybOtQ+fIO9BPodsjvfA63KThmwyOabz0B9Q+/Fw==",
+        30: "eNqt08ENwiAUBmBGYQQGMIERevTYxAXcgG6gG5S7l25QBjDBTajx6OFJG0EevpbE+J/gfQmBBzBWjTqNMc5fBMYOcDTSULjZdzw8Afp8XYA2TSxcJ8RBVaZWIC6VIf7ShRtanZTy8IA7pUM6145QNUXdExqmc46pVmhRy5TzDeUAfF1/Himt+9BBrRWlPh7UU5q6NPx7V9URM2ark3Sf21LDHYnPi3UjTiitvfYlXVqnOdsiRtX/F3sBxCQXqQ==",
+        40: "eNrN1dENgjAQBuCOcCM4QjeQLXwlcQAdgQ16G+gIbkA3wA10A0gc4CzWmKP8RYgJ8X8paT5Cr1fAmIXZ6uwOG4jISZpbAVwjIG7EKoE5pc6LeL2gIqAOwDBVmsRZAMNMkToDIHQAYhfh8buL0E67V1/24eI87T555B3dNcw7Yy/dLDeqaAVHztEcxyI8x/WHbGVHrq7rVqQNQywGO9bt4t8dsfe+f24YmP5vXxb1jZjp93NVYlcOXFh6YxGzjS4q912LqdR91zzzgxeWc0zV/q4MZunfwDwBhMDmLQ==",
+    },
+    "trash": {
+        20: "eNq1kL0Ng0AMRj1CRvAIbJAbgY3iTRiBEc4FPQVFihTQX8Ft8MXBgA4kRJXXWH7yn0zkPA06IFiQ0iGLkVGo4BWC4DnHT+oxRmNEn96RzemMLg1qDKnDrPyr1GIM1OOVqxqipjo6W7ks/6er84NzfX/f2Qna10q7vZAn7Ey8dXBYcfMFIHZ/Rw==",
+        25: "eNpjYCAA8s//B4Hz+WjiAf9hIABVYsH/DQ4gsOH/AlSJA/8bwHTD/wNwsYb9118ffv///n4QuP///eHX1/eDVT34jwkegCQUHM7/L/BJcYCAFJ+C/+cdFGAWOCBZ54CwBr+EQb0Ag0C9AaZEA9DBIDxEJAwOKDAoHDAgwefYJfoF4OIC/QiJBrTYaEBE4gUk4QsN+NMTAIlKvwk=",
+        30: "eNrdk70NgzAQhRnlRmAEj5IRskG8Qdgg2QBv4OsoSU9BSUGRbPBiw4n4TxFSqPIVp2c/yXon31XVPtTVLtxUwdTY0Lnrbh/sAZ75u8BpVWegLrgqVR5q7TB3PdCvqbzq5sG2lMSJWcKRcUFGniYWnBoBNrTl1Vl7YTe/unQhKSXXwEgpuQyW8i/u935Jk5Qjf+Eeuwavz8EPhw1wo8XRQKaEC1Frjmhoz269AaZ0GXs=",
+        40: "eNrtlcENgzAMRRnBI2QENoBR2AQ2IBvZd5CC1AMDcOAIG7hJobRNYhC9lEP/Bb78FDuS+STJV1LZKrVHpYY3GZlMJ37TJIKGP2Sk2WytguUdKmuEA3NbgqcBa3KZe7mQgxqxHxt04+EmNyA2Y49Yr000H0if40CTa0nUDy1taocbkWtOGoQryJf5PbcslMoOOHysiZoY97ml4Nk/d3muYHIP4uJyewohFoSHi6AyAKEMwqiTvvHOi8g5js1+tqXRE7tIBKo8kDr/I7gD6DfqCg==",
+    },
+    "check_all": {
+        20: "eNpjYKAUGMwXYOjfDwbrBaBC7/8bMFz4DwEGQP7/BKBQAoo2gQ//0YWACj9gCAFVGuC0ez3E3v0KSGIbDkAAXMweU9/8/w7IXIX5BkChBahO+f9+PZoQA0PCf4jQeYTfGBgCGsByDRBrNwhQFJoAucVDXA==",
+        25: "eNpjYKAfSNivwGCwHwYaEOL//ycwFPyHgQcgsYL5AiDxBUCmAwwIgCQe/D9fABFHAwYf/mMVB8sswO4ihQQCThaoh4EAVIkGVOci6WiAASQdAv44jD//PwDDTQZg8QsC6BL3/ydgFWeY8P//fai4PQxAVC34DxVHhO59qJ4NEBUGB2CggT6JAAAwCWaN",
+        30: "eNrN0tEVgyAMBdA3QkbpBs0obCAbtBu1G9gNdAO7AWyQAsWoxXj66fvDe4gJAJw61AcGHqLJS8VBxANx0bxM3zv+4kgA3zWesnoRN2MbTkUmCwGXf2JhYRtTcU//TX3VXFqdVvO6Rt+HSqzZVubuoDVXD9Y8Et4bNvRU0O3tSrcweAtB46p/vmlqk4XrzvB7+4lfcS77XDDyWR/5B+XJmrU=",
+        40: "eNrl1O0NgyAQBmBGYISOcBvoKGwEG+AGHUE3qJscG5x4Je2B4SNN+sv3D4l55EA4lbpzAHiYssCFeSITh5XymCsjF8eC8bOChbOIyVlIhQERJKtlIYqwy7gMPruMJ6QBlmCfMRxhcY0O/njKfpWxuuKwfW6fhEEHyybj9K8b0NaOvKtf9bUUrOneXcFs18175QcY3xbfZwrO74pdlqBgRR8hZPA7W70vIxRFt3qfP2a5kDkL3PEPegClugzg",
+    },
+    "open": {
+        20: "eNqN0F0RwyAQRlEkICES1kFWAhJwkDpoJNQBOEgcFAk4SB0EB183kJklbR96Hw/D8mPMr2iUhgsF1HxHFtkxuwxSY8x1QMGzNqkZWtNRAav125rRdG8FhNNoh/ZothU5+2xFNd/PjM1SsWrbq5pzSgPi511kjv+yCCvvXca+PctCwjU+PsbPXTcy//cGz3dzkQ==",
+        25: "eNqt0EERwyAQheGVgIRIqIPiIHFQnGQdNA4SCTgIDlIHkUAcvBKgTJZy6Uz/C4dvGNgl+jk1bgjts6pgQm6rYAfr0HCAJQA6nkO4s6YeAsigZASQ0ikLJ+GThr9AP5ZmoCswQ+RvGQwOvmSxZtjlEBpHgnBBLMSc/zrBVVMvmBJortc0tOagDlBNiE+0YIlPvvC8y3qPMB8xvrNxp+zqWNFfewP5obNU",
+        30: "eNq1klEVhCAQRYlgBCLQYImwDaQBNlgbbASNYANpYARpIA3eKiDqIF+evb+XM495wNgjhP5s1PxOjthRuWxwIDM7wIkQ4DBX1BqYY8o8RjpJLetPIWipZao3EWDJ7OWuomxlXGC3XI8nJuB7snwBpTvsethcsL67YNW+QqKymwh2hqU9Tcmq/Am4n2bCEUt3Un4nb4UR1K61FtvYbjKU7RrblK0KRRdsDxfT9Sujho9lbxQIv6O9dS61I2QO+zM/2QkCHA==",
+        40: "eNrd1FERgzAMBuBKiAQk4GCVUAfggDkYDpiD4QAcFAfgABwwB1mgpawsLXvb3f63Xj9KmnAI8bskt4de88iSCCtwzyyDTKEXFXIzbXY2y4nAs/T9jJwWDe8kbe2rlla9dqky4B0MfrU4pqz7hFu9BydAlp3L8lDNOz81lfuNU2437iTn4KaRSXFw0COfBjwXYoj3d7fMrFXymHwwPXRuRJzYr5OA3N1yXM458BzQcUOwhYlzV/MUk7upxzoaUMe3ejQjti6dplSErqFO52buB1+42t7vzI1mHGduK+/MbeWtLvK3aFz7yensEkhFu6Xrdzz2bdDF2f5xlGH5bKX4q7wAZWjD0w==",
+    },
+    "gear": {
+        20: "eNp9kGEVhTAIhYlghEVYAxfFCDaZEWwwG2wNtgauATTggfh8R8/x8Wfcj3EuAPAaQ0JMw51NXApPd1Y7QK+X9JVr5gVg4SypV4ZUSJFCSVG/mXbj6Ix7ZenwkFCPpEwqCzimeSZ0h9BoOwSetRgAmxnv/cfOeawXY0T69nre1IOYST0287VZQjhn0YcwI0fVkSXtx26NW7HdiqT+Wlrmgb09b5Xz81bDSrTCn/gAXNJ4Qg==",
+        25: "eNqVUkERwyAQREIkIKEOGgl1kHPQOAAn4CA4aByAA+IAHGzvIDNNpp3J9B6ws2RvbyFKXdb0wmv6wc+Qmr8PIvzoEb/4ARiUluVTj4hsIlaGCdFkxLHxt9K615vg2nARrAKCJjv3HsNsSTMjGOhKbZzRDY2AbBsW2Ug6FhK4YGvegOPvC4INKKxxwKMpSZS29U2wMjjt82Z28UzJsWeHvPMHRTwq2MOzR+VsEZU9/O6R+9Qk2Sr1ZPmUw3p7yhGw6Mk89+RPM+ml9zjez/HeWJmw2dSeIiLZDWm8eI9eCe7ukP54c0UrVrr+mdQbGJq+qQ==",
+        30: "eNqNU2G5wyAMRAISnoRKmIRKmIQ5KA6Kg80BOCgOWgfUAXFwL6Fh395rtzU/2i9cyCWXYMxZs0MIg30DdgVspTtGJ4AImI5RIBoTgUOwB/r2/XM+I49DAYlDKMOYMbeYK9Sue89YLsYz3arR/coFeE5Re7vtmLSKm/wdoApcplKmi2kZnRIFo2Fi9dCERrwAd7nJ1N4xqdy+A4smYZjlS1jFWZFYVAab4LZWUODF8Si10uc0fioHbYxeRHlB7ayZszhZM88KM/jYqmI981bVg+EmZNx3FLWjFzUSUfqnxmclLQs+sjS5TYGpw8jztN8nyNGLaEgig4hCzq9Y+nOb89y6UGdzvJOJl7m05vfbTlIMde9eiovR2dMPy/wCu4IPag==",
+        40: "eNqdVW2BgzAMnYRKmIQ6oBLOAThYHQwHwwE4aB2Ag+KgOGgd9BLoR7bb1t36p1t45OPlJZxOX5+m+QDEVIAzshrMhf24CtCEeMxbGAeE5lzDxd/h+hA8RGQ+BFkJO+E9vQgslLOqbbDWH/z/Az9U0yoblCCwMeSzHRZfLGOGDcW4Rj7YWmxDhJ3xuZTwxE+ZNjb5ZA3RKBML5/ukz4kpmclYCYXt7dYS8sBhn3E2x7sdOV1pI/vSBPWqb0hVymfJ1WPl27JsITlBxpbse43JoufUj700SaiKQA13l3hm4LGDW9/B9vfcEXbJqSC97kEPgPPPcA+6YTbHtdkQ4xqSniF14GiwkdRRgHMqEykPdp5t5gULn6nYS5eicKKBjAA42RhRfsjeIkOlv0TkvBuGjt+NQv8/XaFOzeUCL7qyB9gIHJsrWpNOqe4TCcz81f1RfTzusLhimehcar/pTmg6l1p0evNaPJvjtehqfbcP5LGpmKvsjX0EOFe1PVT6tlT2ZFwYvrpQd44m9sGKFuL7b8DpF0fv1q4=",
+    },
+    "big_send": {
+        30: "eNq908ENwyAMBVCPwAgdwSOwSTnkHkbwHjkwQzbKBomUAX5xE6qKmFzS5gsJpCchrC+IfpVhOMERGJuYkJPOsMUZ1/dKNi4d0C0WK7IHPBscFEmVlEOtGTdVrpTYUVFybD5710ZuVdd7S32vU1DEbOmMqJsAn2umyZUzIJV+5+8agecRw14jo5GtKbFRSrdBDomPqz/nBdtOs0g=",
+        38: "eNrl1M0RgyAQBeAtgQ6kBDqIJVgCHWgJdCClpAPpwC70KB1slJ8YExa8ccgbjt/MzixvFqB6mmVpioitiCsroRn3zOwGKrCIssyhp3s0c0gqRCVp5hEcCkgWkFckUx4F5Zj6Va1HUR2sTYzkAj4VCJ7ZmUpO+g8lppFW4+TXCOay5avaf8SkVIfYlRUIATfUdwdqqoFSw1tpxK1/JNNviDqU1GImNlZWZpiVZ+W1IaJ5pQP5AhZdDYo=",
+        45: "eNrt00sNhDAQBuCRUAcgAQMklVAJOFgJcFwZSKgDcICFOuDCjUO3hZZXmM5cNiHZ/RMIGb6ktDMAPDfZK2PbcrZzybTFZK2dCp4drc9Y8C1Lb5ahD5bUq327S5N6tZV0t6YidLCwYEjrPNiAg87vsQ424lVrHHu74UW3yGfoXsIJg+q1IA57x4z88Xew6moC152KbY4zgWI/IznyzhfUsdC4gsRW1ZdZS+JrfgkL9zgk8eBE/BeN1zUeb802G5bO3tGWtMeOKpOkRp33ICQeAc/KBzUHjLs=",
+        60: "eNrt18sNhCAQBmBKsIQtwRIsgRIswRIswQ7k4t2bR0qQTqQCWfDFQ+LOkE02m/AfiOB8Gg4OkZCcb2RY1yGRTkpnSqK92tKn0xR8UTx2KBZ7FIcDisEHna8Bjg/KWjO2DINPSnZLEPiip4VjSy8LxY2l1p64ebaLpY498PJspaWu3bF8trUu6cjdkk5f1x82XLUViVn3BiC+xSXbbH9nC654AbVBMddFHGqD4q0rQG1QHLeVWS3TLKmljLQKmI0n27+zwkxfMFqaWmHn20nFSwh9zc5pZ0IVMtR52oijo/c9SwyVfp8oEG8eby2GMgGBgtH8U5KQN7GCvkM=",
+    },
+    "big_recv": {
+        30: "eNrd08EJgCAUBuBGcARHcIHATXKD3EA3aYSOjaXQscNfL3xkZV2qSz+CwscTfGpVvZWmuUEFqGvVgP6Lyt5t6nq5Vw90rB3gD7WReNUFozw2kZiU8NxO4mEdsdRrYsoeRatzZtStoMkicPUIjFwZYNNheJt6mmpep2NlmudztUDhJRrApIdYjuL7KYXvSRl/ipVPf84MrX+zBg==",
+        38: "eNrt1LENhCAUxnFGeCMwghucI9jZuoGMYGkncQFHYATZwDGulA2+i7xT4ol41dncPxQUvwTCSxDi9sgYulYN0PzVbxUNPJlVkRkik1LAREHRBKijKsCM1YJQRI6smHnlURW9GbNFJdCbtUCbQsyefiUQM98RZWP3yQLqxow3Fsj3LKAcsBEleqAXl0qUpfhC7bpZqTOlNqWBuX5Eq2dAs5IOiZxc3zvBXJiD1PYkLW/6IF/ekg2A",
+        45: "eNrt1c8NgjAUBnBGeCOwiR2BEdikbIAbwBYeYQN7N5F68coIz1dssdC/J6PRLyGB8ju8kK+lKD43cIB8O+GUrStErHIxI9z88TdicHCwImzGdodbnJkfj2S6De7oZvTjI2ptsLKh4UForfFiRWhqo584ble94JQ1+kTXOWmN1hGpjWhpv60G7tG25YPZwCW9qR1t25qeS39v4EILV3uGhhZYoGRwx9tm3hh28ksYVG+iWLXKfEupNA9HWWkf3qm8Dvc+aXu7dzJK5e6nASyc/F/Xe/IAFW+M4Q==",
+        60: "eNrt18ENgyAUBmBGYARHcARHYARHcIO6gSPIybPpqTdGkE1gAqmoBUVAIE2TJryDQf0/QYIkApDrG1UzVifSSixVpdlW2jbbbLP9qa0eld0ebri2iiXe2Wy3tG82ESbz/dX2ss38lguND3algvttIzTWdqOiuXlhrLGyO8W3E63xxwbTA95tBNV4s1FU4UkdwqnCunDEysTp1MBeCokg0ImxN0yWBHH1bPZqhNeMY9iXARthqwUvefUJkiwY5nkAidZe2f6dpfK0CKOlzFJj6ZIyhBaTsciRiCx0eNoYR8fT98xjKD/vEzCi5xGak4AwDYEUo/xTklBvGze+Uw==",
+    },
+    "big_group": {
+        30: "eNq9k8sVgyAQRSnBEiwhHTAFuNelC/dSAh2kBOggdhA60A60A+xg4vALOZKTbJK3GZh7+MxjYOw71de7k6pKdMKgqUQRN3NoQyxTSUH+nyretlyV6R4r2kq0j7QvmlWBQBRQvzMTEKG0jDuNiKMf5RsIPCk7fD3TNS9Vg1PX+ajzooNNT2WGcU42XbI+IMM4py4AG05SEd5Cwh4LdLpIqKJOCc2YwQWagWyCZImAoYEFDVHzalMcmV9TSz0+53SmjCUq4/33+F6pScQxEcZJJ7NA+4z89LcerLoV8A==",
+        38: "eNrdlM0RgyAQhS2BEizBDqAEO5AS7EBKSAdSgkdv0oGlQAcvjKj8DBBzTN4JmG9gd9+yTfO9umE6NHQV6IVbonwTAhVvY4BRhwzAKpRyK/XPlFeRakOqLRafm4sxvGY3YxKQjH1qC1Fz+hFFpksbsN0bEmenkZUmyTN5RY8vturi1LpeK+vAElIqG7K4HXtMEUp3YKY0ZiidgZ1Sl8DoMwps4T7rMfk42lM6Np5n2yVqoj4MMaXCxH6bspXQ26GUcqe2cDwZR961dEhJRF6c8r5BuuHGXTv10Rdse3fKu8fz9g3skbwq",
+        45: "eNrtlc0RhCAMhS3BEizBDpYS7GDtYO1Aj3u0g6UD7SB0oB24MxaAHbAw4E9QQQ/uyXcK4ZvMyEtiEPxLuZiVe9hCLFW44QbBjRuWxMC0Bhl7YWZCdsNnYQ7Q8x6Ae2GGHGRuOEFw4ukkwlpDtowcaVPib7jL4Ogx6SXhz3yMVmzKxZ54atcVLlm1UyecrgeVFqNK+p5iuv5aBZOjT3MN/ASATm0JgCrGYAWgNkkniWRjCcVW0VmZSmE36gVcY29kJhS7/Y53mXCP3eI4PsANW3CXa0nTvxZsbsCMwL4pbG0K3V1CeHxKlQoX9JDhxh3mKxqaZEi0ttpZKzr/+/0BkQ1vQw==",
+        60: "eNrtlNENgjAURR2BEboJbCCb0A3on34yglvAX9kANsANyga1qZHQvvfiqyRGxfsBabmHEPruPRw+SnlVL6ryFFJoG0gLNppNNtKUcdnGAjVcdoDswGW9Wy3yyySWXP7Z3bMufKe2PblbEjvCeR7fkaPsGqPXjN8bfYj2IqV1CqmULx6tlCzS+84HV73Wld/Brhu9ru//ar1Dt3zc6JiIloeNjglv+cay1DAbHdPAaHSnc9edgw0yjYyY/gorjo9acvcjevyUpTLBKZgKopRFgjOUMUpZhAEPTPTZpKVEhqcMWdLip6V3U3PRF3ftkdSSlijiimIxy5/dAavDRsdYzLJlnsUM9uc4R6RlQ37dk/C1s4S9QVtEuSrwEu+r55a36Qbh1UZ1",
+    },
 }
 
+_icon_cache = {}
 
-def draw_icon(cv, name, size, color, ox=0, oy=0):
-    k = size / 24
-    w = max(1.6, 2 * k)
-    if name == "gear":
-        cx, cy = ox + 12 * k, oy + 12 * k
-        for i in range(8):
-            a = math.pi / 4 * i
-            cv.create_line(cx + 6.5 * k * math.cos(a), cy + 6.5 * k * math.sin(a),
-                           cx + 10 * k * math.cos(a), cy + 10 * k * math.sin(a), fill=color, width=w * 1.5)
-        cv.create_oval(cx - 6.5 * k, cy - 6.5 * k, cx + 6.5 * k, cy + 6.5 * k, outline=color, width=w)
-        cv.create_oval(cx - 2.5 * k, cy - 2.5 * k, cx + 2.5 * k, cy + 2.5 * k, outline=color, width=w)
-        return
-    for kind, pts in ICONS[name]:
-        xy = [ox + v * k if i % 2 == 0 else oy + v * k for i, v in enumerate(pts)]
-        if kind == "line":
-            cv.create_line(*xy, fill=color, width=w, capstyle="round", joinstyle="round")
-        elif kind == "poly":
-            cv.create_polygon(*xy, outline=color, fill="", width=w, joinstyle="round")
-        elif kind == "oval":
-            cv.create_oval(*xy, outline=color, width=w)
-        elif kind == "rect":
-            cv.create_rectangle(*xy, outline=color, width=w)
+
+def _png(width, height, rows):
+    def chunk(tag, data):
+        return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+    raw = b"".join(b"\x00" + row for row in rows)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack("!IIBBBBB", width, height, 8, 6, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+
+
+SCALE = 1.0  # масштаб екрана Windows (1.25 = 125 %), задається при запуску
+
+
+def px(n):
+    """Розмір у пікселях з урахуванням масштабу екрана."""
+    return int(round(n * SCALE))
+
+
+def icon_image(name, color, base=None):
+    """PhotoImage іконки потрібного кольору (з прозорістю) під масштаб екрана, з кешем."""
+    variants = ICON_MASKS[name]
+    base = base or min(variants)
+    size = min(variants, key=lambda v: abs(v - base * SCALE))
+    key = (name, color, size)
+    if key not in _icon_cache:
+        data = variants[size]
+        alpha = zlib.decompress(base64.b64decode(data))
+        r, g, b = (int(color[i:i + 2], 16) for i in (1, 3, 5))
+        rows = [b"".join(bytes((r, g, b, a)) for a in alpha[y * size:(y + 1) * size]) for y in range(size)]
+        _icon_cache[key] = tk.PhotoImage(data=base64.b64encode(_png(size, size, rows)), format="png")
+    return _icon_cache[key]
 
 
 def round_rect(cv, x1, y1, x2, y2, r, fill):
@@ -1065,6 +1149,7 @@ class IconButton(tk.Canvas):
     """Кнопка-іконка з підказкою при наведенні."""
 
     def __init__(self, parent, icon, command, tip="", size=34):
+        size = px(size)
         super().__init__(parent, width=size, height=size, bg=parent.cget("bg"),
                          highlightthickness=0, bd=0, cursor="hand2")
         self.icon, self.command, self.size, self.tip = icon, command, size, tip
@@ -1078,9 +1163,8 @@ class IconButton(tk.Canvas):
     def _draw(self):
         self.delete("all")
         s = self.size
-        round_rect(self, 0, 0, s, s, 9, C["btn_hover"] if self.hover and not self.disabled else C["btn"])
-        isz = s * 0.62
-        draw_icon(self, self.icon, isz, C["muted"] if self.disabled else C["btn_icon"], (s - isz) / 2, (s - isz) / 2)
+        round_rect(self, 0, 0, s, s, px(9), C["btn_hover"] if self.hover and not self.disabled else C["btn"])
+        self.create_image(s / 2, s / 2, image=icon_image(self.icon, C["muted"] if self.disabled else C["btn_icon"]))
 
     def state(self, flags):
         if "disabled" in flags:
@@ -1109,10 +1193,10 @@ class IconButton(tk.Canvas):
     def _show_tip(self):
         self._tip_win = tw = tk.Toplevel(self)
         tw.wm_overrideredirect(True)
-        tk.Label(tw, text=self.tip, bg=C["text"], fg=C["card"], font=(FONT, 9), padx=8, pady=4).pack()
+        tk.Label(tw, text=self.tip, bg=C["text"], fg=C["card"], font=(FONT, 9), padx=px(8), pady=px(4)).pack()
         tw.update_idletasks()
         x = self.winfo_rootx() + self.size // 2 - tw.winfo_width() // 2
-        tw.wm_geometry(f"+{max(x, 0)}+{self.winfo_rooty() + self.size + 6}")
+        tw.wm_geometry(f"+{max(x, 0)}+{self.winfo_rooty() + self.size + px(6)}")
 
     def _hide_tip(self):
         if self._tip_job:
@@ -1193,12 +1277,15 @@ class HostList(tk.Frame):
 class App(tk.Tk):
     def __init__(self, start="home", minimized=False):
         super().__init__()
-        global LANG
+        global LANG, SCALE
+        SCALE = max(1.0, min(3.0, self.winfo_fpixels("1i") / 96))
         self.settings = load_settings()
         LANG = self.settings.get("lang") if self.settings.get("lang") in LANGS else system_language()
         self._pick_font()
-        self.geometry("820x720")
-        self.minsize(740, 660)
+        w = min(int(820 * (1 + (SCALE - 1) * 0.5)), self.winfo_screenwidth() - 40)
+        h = min(int(720 * (1 + (SCALE - 1) * 0.5)), self.winfo_screenheight() - 80)
+        self.geometry(f"{w}x{h}")
+        self.minsize(min(740, w), min(640, h))
         self.q = queue.Queue()
         self.server = None
         self.sending = self.group_sending = False
@@ -1271,12 +1358,13 @@ class App(tk.Tk):
                      padding=(14, 7))
         st.map("TButton", background=[("active", C["btn_hover"])])
         for kind in ("TCheckbutton", "TRadiobutton"):
-            st.configure(f"Card.{kind}", background=C["card"], foreground=C["text"], focusthickness=0)
+            st.configure(f"Card.{kind}", background=C["card"], foreground=C["text"], focusthickness=0,
+                         indicatorsize=px(13), indicatormargin=(0, px(2), px(6), px(2)))
             st.map(f"Card.{kind}", background=[("active", C["card"])],
                    indicatorbackground=[("selected", C["accent"]), ("!selected", C["field"])],
                    indicatorforeground=[("selected", "white")])
         st.configure("Accent.Horizontal.TProgressbar", troughcolor=C["trough"], background=C["accent"],
-                     bordercolor=C["trough"], lightcolor=C["accent"], darkcolor=C["accent"], thickness=10)
+                     bordercolor=C["trough"], lightcolor=C["accent"], darkcolor=C["accent"], thickness=px(10))
         st.configure("TEntry", padding=6, fieldbackground=C["field"], foreground=C["text"],
                      insertcolor=C["text"], bordercolor=C["border"], lightcolor=C["field"], darkcolor=C["field"])
         st.configure("TCombobox", padding=5, fieldbackground=C["field"], foreground=C["text"],
@@ -1284,7 +1372,10 @@ class App(tk.Tk):
                      lightcolor=C["field"], darkcolor=C["field"], insertcolor=C["text"])
         st.map("TCombobox", fieldbackground=[("readonly", C["field"])], foreground=[("readonly", C["text"])])
         st.configure("Vertical.TScrollbar", background=C["btn"], troughcolor=C["card"], bordercolor=C["card"],
-                     arrowcolor=C["muted"], lightcolor=C["btn"], darkcolor=C["btn"])
+                     arrowcolor=C["muted"], lightcolor=C["btn"], darkcolor=C["btn"], arrowsize=px(14))
+        st.map("Vertical.TScrollbar", background=[("disabled", C["card"]), ("active", C["btn_hover"])],
+               lightcolor=[("disabled", C["card"])], darkcolor=[("disabled", C["card"])],
+               arrowcolor=[("disabled", C["border"])])
         self.option_add("*TCombobox*Listbox.background", C["card"])
         self.option_add("*TCombobox*Listbox.foreground", C["text"])
         self.option_add("*TCombobox*Listbox.selectBackground", C["soft"])
@@ -1316,22 +1407,10 @@ class App(tk.Tk):
         return outer, inner
 
     def _big_icon(self, parent, kind):
-        cv = tk.Canvas(parent, width=56, height=56, bg=C["card"], highlightthickness=0)
-        cv.create_oval(2, 2, 54, 54, fill=C["soft"], outline="")
-        a = C["accent"]
-        if kind == "group":
-            for x in (15, 28, 41):
-                cv.create_line(28, 19, x, 37, fill=a, width=3, capstyle="round")
-                cv.create_oval(x - 5, 35, x + 5, 45, fill=a, outline="")
-            cv.create_oval(21, 10, 35, 24, fill=a, outline="")
-            return cv
-        if kind == "send":
-            cv.create_line(28, 38, 28, 16, fill=a, width=4, capstyle="round")
-            cv.create_line(19, 25, 28, 16, 37, 25, fill=a, width=4, capstyle="round", joinstyle="round")
-        else:
-            cv.create_line(28, 14, 28, 34, fill=a, width=4, capstyle="round")
-            cv.create_line(19, 26, 28, 35, 37, 26, fill=a, width=4, capstyle="round", joinstyle="round")
-        cv.create_line(18, 43, 38, 43, fill=a, width=4, capstyle="round")
+        d = px(56)
+        cv = tk.Canvas(parent, width=d, height=d, bg=C["card"], highlightthickness=0)
+        cv.create_oval(px(2), px(2), d - px(2), d - px(2), fill=C["soft"], outline="")
+        cv.create_image(d / 2, d / 2, image=icon_image("big_" + kind, C["accent"]))
         return cv
 
     def _header(self, parent, title):
