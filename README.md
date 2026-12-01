@@ -17,6 +17,7 @@ A small Windows app for moving folders and files between computers on a local ne
 - Progress, speed and time remaining, with file modification dates preserved
 - Ukrainian and English interface, light, dark or system theme
 - Optional start with Windows, so classroom PCs are always ready to receive
+- Update notifications: when a new release appears on GitHub, the app offers to download and install it in one click
 
 ## Screenshots
 
@@ -80,6 +81,8 @@ How it works: the laptop sends the data to the first PC only. That PC splits the
 | Start receiving with Windows | The app starts minimized and waits for files |
 
 Settings are stored in `%APPDATA%\PcTransfer\settings.json`.
+
+The **About** tab shows the version and author, links to GitHub and a button to check for updates. The app also checks for updates on its own (at most every 6 hours) and shows a banner on the home screen.
 
 ## Network notes
 

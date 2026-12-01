@@ -22,13 +22,14 @@ import subprocess
 import sys
 import threading
 import time
+import webbrowser
 import zlib
 from pathlib import Path
 
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox, font as tkfont
 
-APP_VERSION = "1.3.0"
+APP_VERSION = "1.4.0"
 TCP_PORT = 50505
 UDP_PORT = 50506
 DISCOVER_MSG = b"PCMOVE_DISCOVER_V1"
@@ -192,6 +193,27 @@ STRINGS = {
     "pick_folder": ("Виберіть папку", "Choose a folder"),
     "pick_files": ("Виберіть файли", "Choose files"),
     "pick_dest": ("Куди зберігати отримані файли", "Where to save received files"),
+    "tab_settings": ("Налаштування", "Settings"),
+    "tab_about": ("Про програму", "About"),
+    "about_desc": ("Швидко переносить папки й файли між комп'ютерами локальною мережею: з одного ПК на інший "
+                   "або одразу на всі комп'ютери кабінету.",
+                   "Quickly moves folders and files between computers on a local network: from one PC to another "
+                   "or to every computer in a classroom at once."),
+    "author": ("Автор", "Author"),
+    "author_name": ("Олександр Мрочко", "Oleksandr Mrochko"),
+    "github_page": ("Сторінка програми на GitHub", "App page on GitHub"),
+    "updates": ("Оновлення", "Updates"),
+    "check_updates": ("Перевірити оновлення", "Check for updates"),
+    "checking": ("Перевірка…", "Checking…"),
+    "up_to_date": ("У вас найновіша версія.", "You have the latest version."),
+    "update_available": ("Доступна нова версія {v}", "New version {v} is available"),
+    "btn_update": ("Оновити", "Update"),
+    "downloading": ("Завантаження оновлення… {pct}%", "Downloading the update… {pct}%"),
+    "installing": ("Встановлення… Програма перезапуститься.", "Installing… The app will restart."),
+    "update_failed": ("Не вдалося оновити: {err}", "Update failed: {err}"),
+    "check_failed": ("Не вдалося перевірити оновлення.", "Could not check for updates."),
+    "icons_credit": ("Іконки: Lucide (ISC)", "Icons: Lucide (ISC)"),
+    "tip_close": ("Закрити", "Close"),
 }
 LANGS = ("uk", "en")
 LANG = "uk"
@@ -908,6 +930,56 @@ def discover(timeout=1.5):
     return found
 
 
+# ---------------------------------------------------------------- оновлення
+
+REPO_URL = "https://github.com/whyuxavier/pc-transfer"
+AUTHOR_URL = "https://github.com/whyuxavier"
+LATEST_API = "https://api.github.com/repos/whyuxavier/pc-transfer/releases/latest"
+
+
+def parse_version(text):
+    """'v1.3.0', 'v.1.2.0', '1.2' → (1, 3, 0)."""
+    nums = [int(x) for x in re.findall(r"\d+", str(text))[:3]]
+    return tuple(nums + [0] * (3 - len(nums)))
+
+
+def fetch_latest_release():
+    import urllib.request
+    req = urllib.request.Request(LATEST_API, headers={"Accept": "application/vnd.github+json",
+                                                      "User-Agent": "pc-transfer"})
+    with urllib.request.urlopen(req, timeout=8) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    ver = parse_version(data.get("tag_name", ""))
+    asset = next((a for a in data.get("assets", []) if str(a.get("name", "")).lower().endswith(".exe")), None)
+    url = asset.get("browser_download_url") if asset else None
+    if url and not url.startswith("https://github.com/"):
+        url = None
+    return {"version": ver, "text": ".".join(map(str, ver)), "url": url,
+            "page": data.get("html_url") or REPO_URL + "/releases"}
+
+
+def download_file(url, dest, progress, cancel=None):
+    import urllib.request
+    req = urllib.request.Request(url, headers={"User-Agent": "pc-transfer"})
+    with urllib.request.urlopen(req, timeout=20) as resp, open(dest, "wb") as f:
+        total = int(resp.headers.get("Content-Length") or 0)
+        done = 0
+        while True:
+            if cancel is not None and cancel.is_set():
+                raise Cancelled
+            chunk = resp.read(256 * 1024)
+            if not chunk:
+                break
+            f.write(chunk)
+            done += len(chunk)
+            if total:
+                progress(int(done * 100 / total))
+
+
+def can_self_update():
+    return sys.platform == "win32" and getattr(sys, "frozen", False)
+
+
 # ---------------------------------------------------------------- налаштування
 
 def settings_path():
@@ -1019,6 +1091,34 @@ def set_titlebar(win, dark):
 # Lucide icons (https://lucide.dev, ISC License; see THIRD_PARTY_NOTICES.md),
 # pre-rendered alpha masks for several screen scales: name -> {size: base64(zlib(alpha bytes))}
 ICON_MASKS = {
+    "star": {
+        16: "eNplT1sNAzEMM4RAKIRCOAhl0EIYhEAYgwuDo1AIx6Bj0DLwTn1IneaPJI5tRQE6nMMOqVV2rq3pj6y6GfzZRNrpu3QVsgUgNLJc4nmHY9iOcNPDmFYu0Z76Wos0B62DV1370ZfvnYEYgTz1bPG5WaLlmSNNxMjPzFt/zlnCP76xdTus",
+        20: "eNp1UFEVxCAMq4RKQAISKmEScMIkzMHmYBJWCTg4HICDHGzA7fHe5ac0pG1aogZmmmFSMjN3AMcsgyrMLBOZhBZKpLAtFX9eQC6pzcB1eiEGEHW7FXbTWFLiCPfu4hC5Vrg3VbuQDT/SITyGOPQVTAp9wxXSPGClwZluc3CKUuZ9+ajWHyTlvfjCzvrpl0NKUBGtsc/IiPcQicjjAkt/LZb+4AtrhF2F",
+        25: "eNqVkGsRxCAMhCMBCZVQB0XCOSgSzkFxUCQg4RyAhDqgDqiDvdAH0A4zN5c/TfbLNglEv2MOc1OXAGQLOAaubZBNi4Mli0/L0FEH9LUohnEKbCC2hGkcxNGahnIsqRTLUTieFfm7eqNOtzJ+ZSUSecT+Ma+P8Lv7QVi//nsjl34QUVbM+k5sBrbo6Tqfc18/i7oBVYCGybmBpnvXy8G9iN6VmwLk+TJOSoSyIQvApqXe9qyclHrNfqxJaVftbq+is9VN/8UXEgCSXw==",
+        30: "eNqlkmERgzAMhSuhEpCAA5AwByABB0UCDjYH4KB1AA6KA3CQvWQbBEbvdrf8avr1pelLjfk57P1u09QT+SQsCVGmpeuaFEPatkkxpNamxCw1JiHORkjxqJXGTO8Xles9t9tw1vDK964qpOBC7+heh7tPvuCKwIs5dM1WL2u6MPPuIEfjhX02SjE7EY1f2I5EE+9e4Q1iOZwxw8e280CiaX/Moc73LJd2lVEH/+BpdvK4TGXG1OfKtaaYjPRaFNKpTGuPQBOYg+WLA58oaBppECbmOxgQNcXMmIXbjYcS/esi/RlplkZLGY9uGh+C5q3NGnzVzubt4Ql1m5u/4wncE9Hy",
+        40: "eNrFk22dhCAQxolABCLQYIlgA2xwNNAGtw20gTZYGkgDaLDbwGMG31ZmD3/35eaLMj785xFmGPtzSHlJNs3zdEHWzjHaoow/Qffkl3BlIOCsLQMBp1QRiDjGikDEMVYCLrgSUHQJl4CdyDk33QwPPBCbMhYXj6HRt5Urh3kPt2S5OyQHuV1Aile/1RL9a897nqwAyLZGvVnnyrR2wUbTAp715zOo4TuUucO9f2w5Cbbu+Nr/IkRZvyxQWJFFj7JUmvKI3sw5kZWW+XYQTsSkZFXMerV7VKeiKVzWSrHJHDmOuY4Y0NwLeM5kKvenqDOgNlOHuprmjY999IWdE4gpiQ08xodeutHruBi39t7Dw17tD72poYYnvHRJZasqTYf/zj2rFRPSvIV1rUhd2P6vDqQO5yu8nQIq3XnaxWjPd86NHQX75/gBEN51XA==",
+    },
+    "refresh": {
+        16: "eNptj8ENgzAMRT0CI3SEjNB7e8gGZBQ2iDfCNy4R9M4BNkgGQPq1E9QKCV/sL9vv20Q34foYe0cUQpUREAFiJ2JyKd6S37dkmsujLb3WI2mCb5ACYFIGrmyWf23806OG8HUW2psVk89x6E3pWN+uGebBdtK+Pes9+VMZ0jEwjsDw83CBObi7T+kLVAk+Ww==",
+        20: "eNp9ULkNwzAM1AjaIB5BG5h9UngI99YGUpd0yQZWn+zgbCD1LuQNkg0utB7DQABfQREH6u5IIQ7QtuWthIlgxLsUBEqM8ghOaxcQqXAK0Hm8++KZOQ9VNc8zEmfrlNCrKHruYqhO0lp7m07cwf3lou1rQjM1XN7NntMl3x4OXE7T1RgjK+dXxz4FqJoWNnlgvtTQCiH7vvDpyimQV+KlaYEfh2HkU6iSj4R8LKvoYrfQ5aGji4sfdO9fEQ==",
+        25: "eNqdUssRwiAQpYSUQAkUkBnpIHQQOogdQAkevVmAzmgHbAfJzasdJFfHwxPCL5Px5F6A95a3b1kY+zd4Z9zs3CDCwdmCG+RwnEkgp4/AZLXUljylCyFmLCrlyAm4ZmIENbWaDYJptxS8uTv3TAQHVEmX0cE77BWmjW1lfZzbqGR/t0bQe2hYtV8QO1zgtaoe9xc06Lf4KVZtL8ZHtyHG6P8TrcvqGOBh9eCT6FGbn5P/kG6qTuNyaeAGjNmy8i/NMyF1GJDpD73xg6GEB4JxKhOs72NXSXEkWsgq/vevYV/FMJo+",
+        30: "eNqtk8ttwzAMQDUCR/AI2kC8t0B8yzEG2nu8gbVBMkCAegNrg2aDdgN7AwvIACxlhQqNOrfwYpCPf8rGvEbcoet27q7gERTCYaYsAyZ9prYw+CIl39YYIi/QjmwLHgHQh0g0N4paTvprxbW6suupUBhVmiRNTPnvpn4NK+c+boUip9VQeguLGojsFr2YPFlYLaXCJO97Seyf768hwg0z5GqeCDboSE2OnbZCpZ7dCuVu6ufdeOlm/+aSVCsaKC7fi0yvsVWr+k9/JDFXoNsnooZnor7U53MfdFE+7gSFntNrKbGW00b76H059zx0DsB1A7tOVk3G/lf96vrHfto8GUrvMeijQCsa1t7X+KJfx/wBxdPgTQ==",
+        40: "eNrNlLtxwzAMhjkCR9AI2iDcwOpcmndJb21AbiBtIG0QbSBu4DQ5FymsLqV4594M+AjFR6JjaVQw9RkggR9A6CkMHxgbBsYO2J90HU6p07vyNp/t516pPqaam4psZfpUKCWijC6WFGDS+rc646qL/rC0lfvZChOSJly1aoqGCYghu4jDOtpH+i6uwe+Q03cb8yo19p6ea3S0FHoBe71HHBRkSZPOW4Gu7oiCT9NwQSE/3dEE4bK7UY89ju6x4LcFvdevqAo4KJNEZZzYUZrX1bjLbbrKFRaa8J3CfY93OV5y+7WMq6FopIBrgXPu8eFblHVZS2Ry7lfQ8r+6/Pvn64aldcS3QCJmDu5vBCwNdwlfIey0NvkjhmgchBkWpViaNBkuPXm9WRVR3pNeDxJHnRGISrtUnBDrs1ki0ajaSa4Xt1VmsNX6I0YZBzqU8R5ayD8Kw3apWJuy3oS6woTzceScoCexH/H0hh0=",
+    },
+    "close": {
+        16: "eNpjYCAZJCSg0f8TkCgYC8EFs5G5IAEULjofTT2aeej2obuHJAAAyIodcQ==",
+        20: "eNq10MERwCAIBEBKpwPpgOsUIwYF8zW+bnbkZCS6f7hFahxJTGdQk3URE9WQph0rOZ408EPPYDyUCDjQuyq+9Rkl6rF35pWEf/g66k+tLls=",
+        25: "eNrF0cENwCAIhWFGYANWY0PZRKbhak0NxYJ3PZn/S5oXC3D7cMPvjo0DZHQX7EMCUF1mV4QqubvUvoQO/RU7dQCyYXTo8/sWq39dSausPVjEd2aJ/Ukkdk7Z3ople13h638bHgFvRyY=",
+        30: "eNrVktENACEIQxmNERyBTWWz3kXNHUTpv37RPkOUInLr0d6ibF2jdMB+ZYCnywj4hUithmNbueMT/NwzXH4FJy7hwhXklHamr6I/otOgk+Qp8ATVc/qu1y6yPK+7cyc=",
+        40: "eNrt00sKwCAMBFCPkJs3N1P0QGm1Umo+RkqXzjI8FBwTws4fgeOAlRkSRTaESISKY7Ay6SAx2FiC4ECLMWizAc7YC87ZAz3WYc4e69BnFyyVFXB7rpdSdo+L970RfFaKB/uDiK51pnwKnc3h0IINWVkWFJ0aEEVZDWr7wTutUO4HIqzMdr7lBBGmw7U=",
+    },
+    "link": {
+        16: "eNp1z1EVwCAIBdAXwYaj0QywDqMBtCCGNnDIUbeP+T44XkQ9ApuQiNj1sao1A9Jx+87ZO83Ua1VP7vQRgHXMN0K36iKIpoORcDDn5UpzNc9vza85bi4yUuKJRKwRpvTzzQdTrURv",
+        20: "eNqV0M0NgCAMhuGO4AhsQkdgA91ANtIN5KY3GcGNPik/AUw08T3BE0iaEn2npbkjRsz2yLwDHE7mjG2iCw4xBXjJRVpZjDGVv4EoGzf0sEjhTtUy5am4knON2fTK+8aGNH1nud926tKIZHShydQVldTrvm84Hl6j",
+        25: "eNq1kssRwjAMBVWCS3AJ7gAVkB6gA9wB7gg6iDqAew7QyQMiyYkdTjDszbvjz2hM9BvxjpmxDwxju4V5mDzsRyO9V+GKSUP27cjqb4MGwYUV84E1AFyvmD1tg3qKeLTB/OvVsQnVGx7cH1Mb3DOkDcXP70MqgT6GZY5/CILTbsW5hoKOg0+oyFpL/vbDPAGxdKCB",
+        30: "eNrN09ERgyAMgOGM4AZ1BEZgBDeQDcwGZRM7gR3BjOQG0bYQIsQ3H/o/cfcd4Y4DgBvrpue3eXkYipx7G+q3rK+r8eGj8bce5zWFCpOuXBIMSf2xphQKQtLI3NdnBlBqoK0ZYWNsVBA8drUWzCltUakgMjY6yE5iapRkrKWeBrjW0h/o8czGM/bqTTk2Qn2VdaQmuRDPuTu+zQ6Kq+f3",
+        40: "eNrl1NENwiAQBmBGYANXYARGcRPZQDawG8gGkNjn6ggmHQCTDnBSY+CO9rCPTfzfrvkKR4EKsavIs//mNg4H3llAGTa6sTGvDXP6aXb9zy7vn/FCfqBPPueiCJuKk1fcDUTMHn1xlMETMxmy06l+hZxOYSaKM4mtLyEx5AJeUc3arrCmQ2zeGcs4zNLOWLnuCEOpHMcqxzLqMFMxKsaR0TqAjnEeT1o1jkvSW8MdIUixwbU+2D84h0pTriJNBDConO9b9MskBhq/54CLo+ecg64+htqERZzRO/hhvwH6Bp/t",
+    },
     "back": {
         20: "eNpjYKACqE/AEJr/fwOm0AUBagnt+P/58H4YgNq+4f/nIwdgAOaiBf/PC2A4jmLBDZhh0JBAjZBkAABaGS9X",
         25: "eNpjYKArCNhvgFU84f//AhziCwZCvPD///P1SADu6vf/UcEBZB0NSMAA2Y75DLh8TS+ZAhzxccCAvgmAAQBRfUlz",
@@ -1296,6 +1396,9 @@ class App(tk.Tk):
         self.recv_spread = False
         self.last_recv_folder = None
         self.recv_dest = Path(self.settings.get("recv_dest") or Path.home() / t("recv_default_dir"))
+        self.update_info = None
+        self.banner_hidden = False
+        self.updating = False
         self._set_icon()
         self.container = None
         self.current = None
@@ -1303,6 +1406,7 @@ class App(tk.Tk):
         if minimized:
             self.iconify()
         self.after(80, self._poll)
+        self.after(2500, self._auto_check_updates)
         self.protocol("WM_DELETE_WINDOW", self._on_close)
 
     # ---------- побудова й оформлення
@@ -1325,6 +1429,7 @@ class App(tk.Tk):
                         "group": self._group_screen()}
         self.current = None
         self.show(screen)
+        self._render_banner()
         set_titlebar(self, self._dark())
 
     def _pick_font(self):
@@ -1363,6 +1468,12 @@ class App(tk.Tk):
             st.map(f"Card.{kind}", background=[("active", C["card"])],
                    indicatorbackground=[("selected", C["accent"]), ("!selected", C["field"])],
                    indicatorforeground=[("selected", "white")])
+        st.configure("Tab.Toolbutton", background=C["card"], foreground=C["muted"], padding=(px(14), px(6)),
+                     font=(FONT, 10, "bold"), borderwidth=0, focusthickness=0)
+        st.map("Tab.Toolbutton", background=[("selected", C["soft"]), ("active", C["btn_hover"])],
+               foreground=[("selected", C["accent"])])
+        st.configure("Banner.TLabel", background=C["soft"], foreground=C["text"], font=(FONT, 10, "bold"))
+        st.configure("Link.TLabel", background=C["card"], foreground=C["accent"])
         st.configure("Accent.Horizontal.TProgressbar", troughcolor=C["trough"], background=C["accent"],
                      bordercolor=C["trough"], lightcolor=C["accent"], darkcolor=C["accent"], thickness=px(10))
         st.configure("TEntry", padding=6, fieldbackground=C["field"], foreground=C["text"],
@@ -1426,6 +1537,8 @@ class App(tk.Tk):
         top.pack(fill="x", pady=(0, 20))
         ttk.Label(top, text=t("app_name"), style="Title.TLabel").pack(side="left")
         IconButton(top, "gear", self._settings_dialog, tip=t("tip_settings"), size=38).pack(side="right")
+        self.banner = tk.Frame(f, bg=C["bg"])
+        self.banner.pack(fill="x")
         row = tk.Frame(f, bg=C["bg"])
         row.pack(fill="x")
         row.columnconfigure((0, 1, 2), weight=1, uniform="c")
@@ -1888,16 +2001,33 @@ class App(tk.Tk):
             self.g_btn.config(text=t("btn_group_send"), style="Accent.TButton")
             self.g_find.state(["!disabled"])
 
-    # ---------- налаштування
-    def _settings_dialog(self):
+    # ---------- налаштування й «Про програму»
+    def _settings_dialog(self, tab="settings"):
         win = tk.Toplevel(self)
         win.title(t("settings"))
         win.configure(bg=C["card"])
         win.resizable(False, False)
         win.transient(self)
-        body = tk.Frame(win, bg=C["card"])
-        body.pack(padx=26, pady=20)
+        self.settings_win = win
+        tabs = tk.Frame(win, bg=C["card"])
+        tabs.pack(fill="x", padx=px(20), pady=(px(16), 0))
+        tab_var = tk.StringVar(value=tab)
+        pages = {"settings": tk.Frame(win, bg=C["card"]), "about": tk.Frame(win, bg=C["card"])}
 
+        def switch():
+            for name, page in pages.items():
+                page.pack_forget()
+            pages[tab_var.get()].pack(padx=px(26), pady=(px(12), px(20)), fill="both")
+        for value, text in (("settings", t("tab_settings")), ("about", t("tab_about"))):
+            ttk.Radiobutton(tabs, text=text, value=value, variable=tab_var, style="Tab.Toolbutton",
+                            command=switch).pack(side="left", padx=(0, px(6)))
+        self._settings_page(pages["settings"], win)
+        self._about_page(pages["about"])
+        switch()
+        set_titlebar(win, self._dark())
+        win.grab_set()
+
+    def _settings_page(self, body, win):
         def section(text, first=False):
             ttk.Label(body, text=text, style="Bold.TLabel").pack(anchor="w", pady=(0 if first else 16, 6))
 
@@ -1935,10 +2065,6 @@ class App(tk.Tk):
         ttk.Checkbutton(body, text=t("autostart"), variable=auto_var,
                         style="Card.TCheckbutton").pack(anchor="w", pady=(16, 0))
 
-        foot = tk.Frame(body, bg=C["card"])
-        foot.pack(fill="x", pady=(20, 0))
-        ttk.Label(foot, text=t("version", v=APP_VERSION), style="Muted.TLabel").pack(side="left")
-
         def save():
             global LANG
             new_code = code_var.get().strip()
@@ -1960,9 +2086,177 @@ class App(tk.Tk):
                     self.g_code.set(new_code)
                 self.dest_lbl.config(text=str(self.recv_dest))
 
-        ttk.Button(foot, text=t("save"), style="Accent.TButton", command=save).pack(side="right")
-        set_titlebar(win, self._dark())
-        win.grab_set()
+        ttk.Button(body, text=t("save"), style="Accent.TButton", command=save).pack(anchor="e", pady=(20, 0))
+
+    def _about_page(self, body):
+        head = tk.Frame(body, bg=C["card"])
+        head.pack(fill="x")
+        d = px(64)
+        logo = tk.Canvas(head, width=d, height=d, bg=C["card"], highlightthickness=0)
+        round_rect(logo, 0, 0, d, d, px(16), C["accent"])
+        w = px(5)
+        for y, x1, x2, tip in ((0.36, 0.25, 0.75, 0.75), (0.64, 0.75, 0.25, 0.25)):
+            logo.create_line(x1 * d, y * d, x2 * d, y * d, fill="white", width=w, capstyle="round")
+            dx = 0.12 if tip > 0.5 else -0.12
+            logo.create_line((tip - dx) * d, (y - 0.12) * d, tip * d, y * d, (tip - dx) * d, (y + 0.12) * d,
+                             fill="white", width=w, capstyle="round", joinstyle="round")
+        logo.pack(side="left")
+        names = tk.Frame(head, bg=C["card"])
+        names.pack(side="left", padx=(px(16), 0))
+        ttk.Label(names, text=t("app_name"), style="H.TLabel").pack(anchor="w")
+        ttk.Label(names, text=t("version", v=APP_VERSION), style="Muted.TLabel").pack(anchor="w")
+        ttk.Label(body, text=t("about_desc"), style="Card.TLabel", wraplength=px(420),
+                  justify="left").pack(anchor="w", pady=(px(16), 0))
+
+        ttk.Label(body, text=t("author"), style="Bold.TLabel").pack(anchor="w", pady=(16, 4))
+        arow = tk.Frame(body, bg=C["card"])
+        arow.pack(fill="x")
+        ttk.Label(arow, text=t("author_name"), style="Card.TLabel").pack(side="left")
+        author = ttk.Label(arow, text="github.com/whyuxavier", style="Link.TLabel", cursor="hand2")
+        author.pack(side="left", padx=(px(12), 0))
+        author.bind("<Button-1>", lambda e: webbrowser.open(AUTHOR_URL))
+
+        grow = tk.Frame(body, bg=C["card"])
+        grow.pack(fill="x", pady=(px(14), 0))
+        IconButton(grow, "star", lambda: webbrowser.open(REPO_URL), tip="GitHub").pack(side="left")
+        repo = ttk.Label(grow, text=t("github_page"), style="Link.TLabel", cursor="hand2")
+        repo.pack(side="left", padx=(px(10), 0))
+        repo.bind("<Button-1>", lambda e: webbrowser.open(REPO_URL))
+
+        ttk.Label(body, text=t("updates"), style="Bold.TLabel").pack(anchor="w", pady=(16, 6))
+        urow = tk.Frame(body, bg=C["card"])
+        urow.pack(fill="x")
+        self.about_update_btn = ttk.Button(urow, text=t("check_updates"), command=self._manual_check)
+        self.about_update_btn.pack(side="left")
+        self.about_update_lbl = ttk.Label(urow, text="", style="Muted.TLabel", wraplength=px(260), justify="left")
+        self.about_update_lbl.pack(side="left", padx=(px(12), 0))
+        if self.update_info:
+            self._about_show_update()
+        ttk.Label(body, text=t("icons_credit"), style="Muted.TLabel").pack(anchor="w", pady=(px(18), 0))
+
+    # ---------- оновлення
+    def _auto_check_updates(self):
+        last = self.settings.get("last_update_check", 0)
+        if isinstance(last, (int, float)) and time.time() - last < 6 * 3600:
+            cached = self.settings.get("latest_release")
+            if isinstance(cached, dict) and parse_version(cached.get("text", "")) > parse_version(APP_VERSION):
+                self.update_info = dict(cached, version=parse_version(cached.get("text", "")))
+                self._render_banner()
+            return
+        self._check_updates(manual=False)
+
+    def _manual_check(self):
+        self.about_update_btn.state(["disabled"])
+        self.about_update_lbl.config(text=t("checking"), foreground=C["muted"])
+        self._check_updates(manual=True)
+
+    def _check_updates(self, manual):
+        def work():
+            try:
+                info = fetch_latest_release()
+                self.q.put(("app", "update", {"info": info, "manual": manual}))
+            except Exception:
+                self.q.put(("app", "update", {"info": None, "manual": manual}))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _render_banner(self):
+        if not getattr(self, "banner", None) or not self.banner.winfo_exists():
+            return
+        for w in self.banner.winfo_children():
+            w.destroy()
+        if not self.update_info or self.banner_hidden:
+            return
+        box = tk.Frame(self.banner, bg=C["soft"])
+        box.pack(fill="x", pady=(0, px(14)))
+        inner = tk.Frame(box, bg=C["soft"])
+        inner.pack(fill="x", padx=px(14), pady=px(10))
+        cv = tk.Canvas(inner, width=px(22), height=px(22), bg=C["soft"], highlightthickness=0)
+        cv.create_image(px(11), px(11), image=icon_image("refresh", C["accent"]))
+        cv.pack(side="left")
+        self.banner_lbl = ttk.Label(inner, text=t("update_available", v=self.update_info["text"]), style="Banner.TLabel")
+        self.banner_lbl.pack(side="left", padx=(px(10), 0))
+        close = IconButton(inner, "close", self._hide_banner, tip=t("tip_close"), size=30)
+        close.pack(side="right")
+        self.banner_btn = ttk.Button(inner, text=t("btn_update"), style="Accent.TButton", command=self._do_update)
+        self.banner_btn.pack(side="right", padx=(0, px(10)))
+
+    def _hide_banner(self):
+        self.banner_hidden = True
+        self._render_banner()
+
+    def _about_show_update(self):
+        if not getattr(self, "about_update_lbl", None) or not self.about_update_lbl.winfo_exists():
+            return
+        self.about_update_lbl.config(text=t("update_available", v=self.update_info["text"]), foreground=C["accent"])
+        self.about_update_btn.config(text=t("btn_update"), style="Accent.TButton", command=self._do_update)
+        self.about_update_btn.state(["!disabled"])
+
+    def _update_status(self, text, color=None):
+        for name in ("banner_lbl", "about_update_lbl"):
+            w = getattr(self, name, None)
+            if w is not None and w.winfo_exists():
+                w.config(text=text, foreground=color or (C["text"] if name == "banner_lbl" else C["muted"]))
+
+    def _do_update(self):
+        info = self.update_info
+        if not info or self.updating:
+            return
+        if not (can_self_update() and info.get("url")):
+            webbrowser.open(info.get("page") or REPO_URL + "/releases")
+            return
+        if self.sending or self.group_sending or (self.server and self.server.busy):
+            if not messagebox.askyesno(t("app_name"), t("ask_close")):
+                return
+        self.updating = True
+        for name in ("banner_btn", "about_update_btn"):
+            w = getattr(self, name, None)
+            if w is not None and w.winfo_exists():
+                w.state(["disabled"])
+        dest = Path(os.environ.get("TEMP", str(Path.home()))) / f"PcTransfer-Setup-{info['text']}.exe"
+
+        def work():
+            try:
+                download_file(info["url"], dest, lambda pct: self.q.put(("app", "dl", {"pct": pct})))
+                self.q.put(("app", "dl_done", {"path": str(dest)}))
+            except Exception as e:
+                self.q.put(("app", "dl_error", {"err": short_err(e)}))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _app_event(self, kind, d):
+        if kind == "update":
+            info, manual = d["info"], d["manual"]
+            if info is not None:
+                self.settings["last_update_check"] = time.time()
+                self.settings["latest_release"] = {k: info[k] for k in ("text", "url", "page")}
+                save_settings(self.settings)
+            if info and info["version"] > parse_version(APP_VERSION):
+                self.update_info = info
+                self.banner_hidden = False
+                self._render_banner()
+                self._about_show_update()
+            elif manual and getattr(self, "about_update_lbl", None) and self.about_update_lbl.winfo_exists():
+                self.about_update_btn.state(["!disabled"])
+                self.about_update_lbl.config(text=t("up_to_date") if info else t("check_failed"),
+                                             foreground=C["ok"] if info else C["err"])
+        elif kind == "dl":
+            self._update_status(t("downloading", pct=d["pct"]))
+        elif kind == "dl_done":
+            self._update_status(t("installing"))
+            try:
+                subprocess.Popen([d["path"], "/SILENT", "/SP-", "/NOCANCEL", "/CLOSEAPPLICATIONS"])
+            except OSError as e:
+                return self._app_event("dl_error", {"err": short_err(e)})
+            self.send_cancel.set()
+            self.group_cancel.set()
+            self._stop_server()
+            self.after(600, self.destroy)
+        elif kind == "dl_error":
+            self.updating = False
+            self._update_status(t("update_failed", err=d["err"]), C["err"])
+            for name in ("banner_btn", "about_update_btn"):
+                w = getattr(self, name, None)
+                if w is not None and w.winfo_exists():
+                    w.state(["!disabled"])
 
     # ---------- отримання
     def _start_server(self):
@@ -2026,6 +2320,8 @@ class App(tk.Tk):
                  speed=human_size(d["speed"]), eta=human_time(d["eta"]))
 
     def _event(self, screen, kind, d):
+        if screen == "app":
+            return self._app_event(kind, d)
         if screen == "group":
             return self._group_event(kind, d)
         if screen == "send":

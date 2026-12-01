@@ -2,7 +2,7 @@
 
 ## Lucide icons
 
-The app uses icons from [Lucide](https://lucide.dev) (lucide-static 1.85.0), pre-rendered to images inside `pc_transfer.py`: arrow-left, search, plus, minus, folder, folder-plus, file-plus, trash-2, list-checks, folder-open, settings, upload, download, network.
+The app uses icons from [Lucide](https://lucide.dev) (lucide-static 1.85.0), pre-rendered to images inside `pc_transfer.py`: arrow-left, search, plus, minus, folder, folder-plus, file-plus, trash-2, list-checks, folder-open, settings, upload, download, network, star, refresh-cw, x, external-link.
 
 ```
 ISC License
