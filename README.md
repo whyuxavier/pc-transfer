@@ -1,6 +1,6 @@
 # Data Transfer
 
-**English** · [Українська](README.uk.md)
+**English** · [Українська](README.uk.md) · [Polski](README.pl.md)
 
 A small Windows app for moving folders and files between computers on a local network (Wi-Fi or Ethernet): from an old laptop to a new PC, or from a teacher's laptop to every computer in a classroom at once.
 
@@ -15,7 +15,7 @@ A small Windows app for moving folders and files between computers on a local ne
 - A list of installed programs, saved as a text file, so you know what to reinstall on the new PC
 - "Put standard folders into this PC's own folders": Documents go to Documents, Desktop to Desktop, even if the two PCs use different Windows languages or OneDrive. Existing files are never overwritten; identical ones are skipped
 - Progress, speed and time remaining, with file modification dates preserved
-- Ukrainian and English interface, light, dark or system theme
+- Ukrainian, English and Polish interface, light, dark or system theme
 - Optional start with Windows, so classroom PCs are always ready to receive
 - Update notifications: when a new release appears on GitHub, the app offers to download and install it in one click
 
@@ -74,7 +74,7 @@ How it works: the laptop sends the data to the first PC only. That PC splits the
 
 | Setting | Description |
 |---|---|
-| Language | Ukrainian or English |
+| Language | Ukrainian, English or Polish |
 | Theme | Light, dark or as in Windows |
 | Folder for received files | Where files from a regular transfer are saved |
 | Group code | A fixed code for group mode. If empty, a random code is shown each time |

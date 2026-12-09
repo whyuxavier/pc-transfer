@@ -215,7 +215,158 @@ STRINGS = {
     "icons_credit": ("Іконки: Lucide (ISC)", "Icons: Lucide (ISC)"),
     "tip_close": ("Закрити", "Close"),
 }
-LANGS = ("uk", "en")
+# польська мова: ключі, яких немає тут, беруться з англійської
+POLISH = {
+    "programs_title": "Zainstalowane programy na {host}",
+    "programs_only_windows": "(lista jest dostępna tylko w Windows)",
+    "programs_total": "Razem: {n}",
+    "programs_file": "Zainstalowane programy.txt",
+    "size_units": "B KB MB GB TB",
+    "sec": "{n} s",
+    "min": "{n} min",
+    "hour": "{h} godz. {m} min",
+    "other_pc": "Inny komputer",
+    "err_empty_path": "Pusta ścieżka pliku",
+    "err_bad_path": "Niedozwolona ścieżka pliku",
+    "err_conn_lost": "Utracono połączenie",
+    "err_bad_data": "Nieprawidłowe dane",
+    "err_no_reply": "Brak odpowiedzi",
+    "err_rejected": "Drugi komputer odrzucił połączenie",
+    "err_connect_single": "Nie udało się połączyć. Na drugim komputerze otwórz „Odbierz”.",
+    "err_connect": "Nie udało się połączyć",
+    "err_place": "Nieznane miejsce zapisu",
+    "err_bad_code": "Nieprawidłowy kod",
+    "err_busy": "Ten komputer już odbiera dane z innego",
+    "err_no_access": "Brak dostępu do folderu: {err}",
+    "err_not_sent_n": "Nie przesłano plików: {n}",
+    "err_recv_cancelled": "Odbieranie anulowano.",
+    "err_interrupted": "Przesyłanie przerwano: {err}",
+    "st_transfer": "Przesyłanie {n} plików…",
+    "st_relaying": "Przekazywanie do {n} komp.…",
+    "st_relayed": "Gotowe. Przekazano do {ok} z {n} komp.",
+    "log_skipped": "Pominięto (zajęty lub brak dostępu): {name}",
+    "log_changed": "Nie przesłano (plik był zmieniany): {name}",
+    "log_bad_code": "Próba połączenia z błędnym kodem ({name})",
+    "files_folder": "Pojedyncze pliki",
+    "std_Desktop": "Pulpit",
+    "std_Documents": "Dokumenty",
+    "std_Downloads": "Pobrane",
+    "std_Pictures": "Obrazy",
+    "std_Music": "Muzyka",
+    "std_Videos": "Wideo",
+    "app_name": "Przenoszenie danych",
+    "home_send": "Wyślij",
+    "home_recv": "Odbierz",
+    "home_group": "Wyślij do grupy",
+    "tip_settings": "Ustawienia",
+    "tip_back": "Wstecz",
+    "send_title": "Wysyłanie danych",
+    "what": "Co przenieść",
+    "programs_list": "Lista zainstalowanych programów",
+    "other_items": "Inne foldery i pliki",
+    "tip_add_folder": "Dodaj folder",
+    "tip_add_files": "Dodaj pliki",
+    "tip_remove": "Usuń zaznaczone",
+    "folder_tag": "[folder]",
+    "where_send": "Dokąd wysłać",
+    "pc_or_ip": "Komputer lub IP",
+    "code": "Kod",
+    "tip_find": "Znajdź komputery",
+    "btn_send": "Wyślij",
+    "btn_cancel": "Anuluj",
+    "searching": "Szukanie…",
+    "not_found_single": "Nie znaleziono komputera — wpisz IP ręcznie.",
+    "preparing": "Przygotowywanie…",
+    "found_files": "{n} plików, {size}. Łączenie…",
+    "sent_done": "Gotowe: przesłano {n} plików ({size}) w {time}.",
+    "skipped_n": " Pominięto: {n}.",
+    "send_cancelled": "Przesyłanie anulowano.",
+    "conn_broken": "Połączenie przerwane: {err}",
+    "error": "Błąd: {err}",
+    "warn_pick_pc": "Wybierz komputer lub wpisz jego adres IP.",
+    "warn_code": "Wpisz 4-cyfrowy kod z ekranu drugiego komputera.",
+    "warn_pick_items": "Wybierz co najmniej jeden folder lub plik.",
+    "progress": "{done} z {total}   ·   {speed}/s   ·   pozostało ok. {eta}",
+    "recv_title": "Odbieranie danych",
+    "save_to": "Gdzie zapisać",
+    "tip_change_folder": "Zmień folder",
+    "spread": "Rozłóż do standardowych folderów tego komputera",
+    "waiting": "Oczekiwanie…",
+    "port_busy": "Nie udało się otworzyć portu. Być może program jest już uruchomiony.",
+    "receiving": "Odbieranie od {name}: {n} plików, {size}…",
+    "recv_done": "Gotowe: odebrano {n} plików ({size}) w {time}.",
+    "dup_n": " Już były na tym komputerze: {n}.",
+    "bad_n": " Nie przesłano: {n}.",
+    "tip_open_folder": "Otwórz folder",
+    "recv_default_dir": "Przeniesione dane",
+    "group_title": "Wyślij do grupy",
+    "what_group": "Co wysłać",
+    "where_group": "Gdzie na każdym komputerze",
+    "other_folder": "Inny folder",
+    "computers": "Komputery",
+    "tip_select_all": "Zaznacz wszystkie",
+    "tip_clear": "Wyczyść listę",
+    "tip_add_ip": "Dodaj IP lub zakres (192.168.1.21-30)",
+    "no_pcs": "Brak komputerów",
+    "btn_group_send": "Wyślij",
+    "found_n": "Znaleziono: {n}",
+    "not_found_group": "Nie znaleziono komputerów — dodaj IP ręcznie.",
+    "warn_ip": "Wpisz adres IP lub zakres, np. 192.168.1.21-30.",
+    "warn_add_items": "Dodaj folder lub pliki.",
+    "warn_path": "Podaj pełną ścieżkę folderu, np. C:\\Lekcja.",
+    "warn_pick_pcs": "Zaznacz co najmniej jeden komputer.",
+    "warn_group_code": "Wpisz 4-cyfrowy kod grupowy.",
+    "row_waiting": "oczekuje",
+    "row_done": "gotowe",
+    "row_error": "błąd",
+    "row_cancelled": "anulowano",
+    "no_files": "Brak plików do przesłania.",
+    "group_sending": "{n} plików, {size}. Rozsyłanie…",
+    "group_progress": "Gotowe {ok} z {n}",
+    "group_errors": "   ·   błędów: {n}",
+    "group_done": "Rozesłano do {ok} z {n} komp. w {time}.",
+    "group_cancelled": "Rozsyłanie anulowano.",
+    "default_lesson_path": "C:\\Lekcja",
+    "settings": "Ustawienia",
+    "language": "Język",
+    "theme": "Motyw",
+    "theme_light": "Jasny",
+    "theme_dark": "Ciemny",
+    "theme_system": "Jak w systemie",
+    "recv_folder": "Folder na odebrane pliki",
+    "group_code": "Kod grupowy",
+    "autostart": "Uruchamiaj odbiór razem z Windows",
+    "version": "Wersja {v}",
+    "save": "Zapisz",
+    "code_4": "Kod musi składać się z 4 cyfr.",
+    "ask_stop_send": "Zatrzymać przesyłanie?",
+    "ask_stop_group": "Zatrzymać rozsyłanie?",
+    "ask_stop_recv": "Zatrzymać odbieranie?",
+    "ask_close": "Przesyłanie jeszcze trwa. Zamknąć program?",
+    "pick_folder": "Wybierz folder",
+    "pick_files": "Wybierz pliki",
+    "pick_dest": "Gdzie zapisać odebrane pliki",
+    "tab_settings": "Ustawienia",
+    "tab_about": "O programie",
+    "about_desc": "Szybko przenosi foldery i pliki między komputerami w sieci lokalnej: z jednego komputera "
+                  "na drugi albo od razu na wszystkie komputery w pracowni.",
+    "author": "Autor",
+    "author_name": "Oleksandr Mrochko",
+    "github_page": "Strona programu na GitHub",
+    "updates": "Aktualizacje",
+    "check_updates": "Sprawdź aktualizacje",
+    "checking": "Sprawdzanie…",
+    "up_to_date": "Masz najnowszą wersję.",
+    "update_available": "Dostępna nowa wersja {v}",
+    "btn_update": "Aktualizuj",
+    "downloading": "Pobieranie aktualizacji… {pct}%",
+    "installing": "Instalowanie… Program zostanie uruchomiony ponownie.",
+    "update_failed": "Nie udało się zaktualizować: {err}",
+    "check_failed": "Nie udało się sprawdzić aktualizacji.",
+    "icons_credit": "Ikony: Lucide (ISC)",
+    "tip_close": "Zamknij",
+}
+LANGS = ("uk", "en", "pl")
 LANG = "uk"
 
 
@@ -224,19 +375,26 @@ def t(key, **kw):
     pair = STRINGS.get(key)
     if pair is None:
         return key
-    text = pair[LANGS.index(LANG)] if LANG in LANGS else pair[0]
+    if LANG == "pl":
+        text = POLISH.get(key, pair[1])
+    else:
+        text = pair[LANGS.index(LANG)] if LANG in LANGS else pair[0]
     return text.format(**kw) if kw else text
 
 
 def system_language():
     if sys.platform == "win32":
         try:
-            return "uk" if ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF == 0x22 else "en"
+            lang_id = ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF
+            return {0x22: "uk", 0x15: "pl"}.get(lang_id, "en")
         except Exception:
             return "uk"
     import locale
     loc = (locale.getlocale()[0] or os.environ.get("LANG", "")).lower()
-    return "uk" if loc.startswith("uk") else "en"
+    for code in ("uk", "pl"):
+        if loc.startswith(code):
+            return code
+    return "en"
 
 
 
@@ -2040,7 +2198,7 @@ class App(tk.Tk):
 
         lang_var = tk.StringVar(value=LANG)
         section(t("language"), first=True)
-        radios(lang_var, (("uk", "Українська"), ("en", "English")))
+        radios(lang_var, (("uk", "Українська"), ("en", "English"), ("pl", "Polski")))
         theme_var = tk.StringVar(value=self.settings.get("theme", "system"))
         section(t("theme"))
         radios(theme_var, (("light", t("theme_light")), ("dark", t("theme_dark")), ("system", t("theme_system"))))
